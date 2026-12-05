@@ -28,6 +28,7 @@
 
 import { DETAIL_FIELDS, FIELD_LABELS } from "./validate.js";
 import webinar from "../content/webinar.json";
+import { portalEmail, portalLogoId, portalSubjects } from "./portal-email.js";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
@@ -99,7 +100,7 @@ function bodyFor(values, source) {
    Die einzige Stelle, die einen Anbieter kennt. Wirft bei jedem Ausgang, der
    keine zugestellte Mail ist — der Aufrufer entscheidet, was der Leser davon
    sieht. */
-async function sendViaResend(env, { from, to, replyTo, subject, text, attachments = [] }) {
+async function sendViaResend(env, { from, to, replyTo, subject, text, html, attachments = [] }) {
   const res = await fetch(RESEND_ENDPOINT, {
     method: "POST",
     headers: {
@@ -115,6 +116,7 @@ async function sendViaResend(env, { from, to, replyTo, subject, text, attachment
       reply_to: replyTo,
       subject,
       text,
+      html,
       /* Weggelassen, wenn es keine gibt: Resend nimmt ein leeres Array zwar
          an, aber eine Kontaktanfrage hat keine Anhänge und soll auch keine
          leere Liste mitschicken. */
@@ -277,14 +279,32 @@ export async function sendPortalLogin(env, { email, kind, token }) {
       || !["magic", "reset"].includes(kind) || typeof token !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) {
     throw new Error("Invalid portal email request");
   }
+  if (!env.RESEND_API_KEY || !env.PORTAL_FROM) {
+    throw new Error("Portal email is not configured");
+  }
   if (!(await env.CONTACT_RATE_LIMIT.limit({ key: "portal-mail:" + email.toLowerCase() })).success) {
     throw new Error("Portal email rate limit");
   }
-  const link = "https://control-f-customer-portal.rapid-silence-2113.workers.dev/#" + kind + "=" + token;
-  const title = kind === "magic" ? "Im Kundenportal anmelden" : "Passwort für das Kundenportal festlegen";
+  let logo;
+  try {
+    const url = new URL("/design-system/assets/img/logo/cf-logo-email.png", env.SITE_ORIGIN);
+    const image = await env.ASSETS.fetch(url.href);
+    if (image.ok && image.headers.get("Content-Type") === "image/png")
+      logo = await image.arrayBuffer();
+  } catch {
+    // Keep delivering sign-in links if the embedded brand image is unavailable.
+  }
+  const attachments = logo?.byteLength ? [{
+    filename: "control-f.png",
+    content_type: "image/png",
+    content_id: portalLogoId,
+    content: base64(logo),
+  }] : [];
   return sendViaResend(env, {
-    from: env.CONTACT_FROM, to: email, subject: "Control-F · " + title,
-    text: title + "\n\n" + link + "\n\nDer Link ist einmalig und zehn Minuten gültig. Falls Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail.\n\nControl-F GmbH"
+    from: env.PORTAL_FROM,
+    to: email,
+    ...portalEmail(kind, token, attachments.length > 0),
+    attachments,
   });
 }
 
@@ -299,8 +319,7 @@ export async function portalMailStatus(env, email) {
   if (!response.ok) return {available:false, reason: response.status === 401 || response.status === 403 ? "sending-key-only" : "provider-unavailable"};
   const data = await response.json();
   const recent = Date.now()-24*3600000;
-  const subjects = new Set(["Control-F · Im Kundenportal anmelden","Control-F · Passwort für das Kundenportal festlegen"]);
-  const events = data.data.filter(item => subjects.has(item.subject) &&
+  const events = data.data.filter(item => portalSubjects.has(item.subject) &&
     item.to?.length === 1 && item.to[0].toLowerCase() === email.toLowerCase() &&
     Date.parse(item.created_at) >= recent).slice(0,5).map(item=>({
       at: item.created_at, status: item.last_event, id: item.id
