@@ -1,6 +1,6 @@
 # Control-F Design System
 
-## Never use decorative edge highlights
+## Never use edge highlights
 
 This applies to every Control-F screen, component, theme and interaction state. A coloured stripe down a card, a glowing corner, a gradient border or a light travelling around a button all break this rule. Use a label, an icon, a change in type weight or a fill across the whole surface. Keep keyboard focus visible and use uniform neutral borders where controls or adjacent regions need a boundary. The same rule applies to desktop apps, phone layouts, the public website and design-system examples.
 

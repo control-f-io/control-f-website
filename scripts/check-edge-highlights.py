@@ -35,6 +35,7 @@ STRIPE = re.compile(r'(?:^|\s)(?:[2-9]\d*(?:\.\d+)?px|var\(--stroke-[248]\))\s+(
 # Offset inset shadows can paint the same one-sided stripe as a border.
 INSET_SIDE = re.compile(r'\binset\s+(?:0(?:px)?\s+-?[1-9][\d.]*px|-?[1-9][\d.]*px\s+0(?:px)?)\s+0(?:px)?(?:\s|$)', re.I)
 THIN = re.compile(r'^(?:[1-8](?:\.\d+)?px|var\(--stroke-[1248]\))$')
+RING = re.compile(r'(?:^|,|\binset)\s*0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9][\d.]*px', re.I)
 RULE = re.compile(r'([^{}]+)\{([^{}]*)\}')
 LAYERS = {'.cf-nav::after', '.cf-info-card--glass::before', '.cf-btn--glass::before',
           '.cf-notice::before', '.v2-iso-tab.is-active::after', '.cf-subdiv__cell::after'}
@@ -57,7 +58,8 @@ def findings(css):
             value = value.strip()
             decorative_layer = any(s.strip() in LAYERS for s in selector.split(','))
             if (RETIRED.search(part)
-                or (prop == 'box-shadow' and INSET_SIDE.search(value))
+                or (prop == 'box-shadow' and (INSET_SIDE.search(value)
+                    or (RING.search(value) and ACCENT.search(value) and ':focus' not in selector)))
                 or (pinned_strip and prop in ('background', 'background-color', 'background-image')
                     and (ACCENT.search(value) or re.search(r'var\(--gradient-foil', value)))
                 or (prop in ('border-image', 'border-image-source') and value != 'none')
