@@ -274,12 +274,14 @@ export async function sendApplication(values, files, env, source) {
 
 // Called only by the portal's Cloudflare service binding. The destination link,
 // sender and message template are fixed here so the binding cannot relay arbitrary mail.
-export async function sendPortalLogin(env, { email, kind, token }) {
+export async function sendPortalLogin(env, { email, kind, token, language: requestedLanguage }) {
   if (typeof email !== "string" || email.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)
       || !["magic", "reset"].includes(kind) || typeof token !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) {
     throw new Error("Invalid portal email request");
   }
-  if (!env.RESEND_API_KEY || !env.PORTAL_FROM) {
+  const language = requestedLanguage === "en" ? "en" : "de";
+  const from = language === "en" ? (env.PORTAL_FROM_EN || env.PORTAL_FROM) : env.PORTAL_FROM;
+  if (!env.RESEND_API_KEY || !from) {
     throw new Error("Portal email is not configured");
   }
   if (!(await env.CONTACT_RATE_LIMIT.limit({ key: "portal-mail:" + email.toLowerCase() })).success) {
@@ -301,9 +303,9 @@ export async function sendPortalLogin(env, { email, kind, token }) {
     content: base64(logo),
   }] : [];
   return sendViaResend(env, {
-    from: env.PORTAL_FROM,
+    from,
     to: email,
-    ...portalEmail(kind, token, attachments.length > 0),
+    ...portalEmail(kind, token, attachments.length > 0, language),
     attachments,
   });
 }
