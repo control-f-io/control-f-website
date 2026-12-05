@@ -1,8 +1,8 @@
 # Control-F Design System
 
-## Never use edge highlights
+## Rule 1. Never use edge highlights.
 
-This applies to every Control-F screen, component, theme and interaction state. A coloured stripe down a card, a glowing corner, a gradient border or a light travelling around a button all break this rule. Use a label, an icon, a change in type weight or a fill across the whole surface. Keep keyboard focus visible and use uniform neutral borders where controls or adjacent regions need a boundary. The same rule applies to desktop apps, phone layouts, the public website and design-system examples.
+Never draw a bar, stripe, glow or gradient along the edge of a card, callout, quote, button, banner or selected item. This includes black, white and grey lines of any thickness, on any side, at rest and during interaction. A question inside a card is a paragraph. Use spacing and type weight to give it emphasis. Use a visible label or a full-surface fill to show state. Keyboard focus rings and neutral dividers between adjacent regions still serve their accessibility and layout purposes. This rule applies to the website and every Control-F app on desktop and phone.
 
 The implementation of the 2026 brand for the web. Hand-written HTML + CSS, no
 dependencies — but not "no build step" any more, which this line used to claim:

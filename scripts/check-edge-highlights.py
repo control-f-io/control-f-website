@@ -17,7 +17,8 @@ class PageStyles(HTMLParser):
             self.in_style = True
         inline = dict(attrs).get('style')
         if inline:
-            self.styles.append(f'{name} {{{inline}}}')
+            classes = ''.join('.' + item for item in dict(attrs).get('class', '').split())
+            self.styles.append(f'{name}{classes} {{{inline}}}')
 
     def handle_endtag(self, name):
         if name == 'style':
@@ -36,6 +37,8 @@ STRIPE = re.compile(r'(?:^|\s)(?:[2-9]\d*(?:\.\d+)?px|var\(--stroke-[248]\))\s+(
 INSET_SIDE = re.compile(r'\binset\s+(?:0(?:px)?\s+-?[1-9][\d.]*px|-?[1-9][\d.]*px\s+0(?:px)?)\s+0(?:px)?(?:\s|$)', re.I)
 THIN = re.compile(r'^(?:[1-8](?:\.\d+)?px|var\(--stroke-[1248]\))$')
 RING = re.compile(r'(?:^|,|\binset)\s*0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+[1-9][\d.]*px', re.I)
+CALLOUT = re.compile(r'(?:^|\b)(?:blockquote|callout|quote|notice|note|alert|ask)(?:--[\w-]+)?(?:$|::?(?:before|after|hover|active|focus-visible)$)', re.I)
+SIDE_STROKE = re.compile(r'(?:^|\s)(?:solid|dashed|dotted|double|groove|ridge|inset|outset)(?:\s|$)', re.I)
 RULE = re.compile(r'([^{}]+)\{([^{}]*)\}')
 LAYERS = {'.cf-nav::after', '.cf-info-card--glass::before', '.cf-btn--glass::before',
           '.cf-notice::before', '.v2-iso-tab.is-active::after', '.cf-subdiv__cell::after'}
@@ -51,6 +54,7 @@ def findings(css):
                         and ('::before' in selector or '::after' in selector)
                         and any(THIN.fullmatch(props.get(k, '')) for k in ('width', 'height', 'inline-size', 'block-size'))
                         and any(k.startswith('inset') or k in ('top', 'left', 'bottom', 'right') for k in props))
+        callout = any(CALLOUT.search(s.strip().replace('__', ' ')) for s in selector.split(','))
         for part in body.split(';'):
             prop, sep, value = part.strip().partition(':')
             if not sep:
@@ -64,6 +68,8 @@ def findings(css):
                     and (ACCENT.search(value) or re.search(r'var\(--gradient-foil', value)))
                 or (prop in ('border-image', 'border-image-source') and value != 'none')
                 or (decorative_layer and prop in ('content','background','background-image') and value not in ('none','normal','transparent'))
+                or (callout and SIDE.fullmatch(prop) and SIDE_STROKE.search(value)
+                    and not re.match(r'^0(?:px)?\s', value))
                 or (SIDE.fullmatch(prop) and ACCENT.search(value))
                 or (re.fullmatch(r'border-(left|right|inline-start|inline-end)', prop)
                     and STRIPE.search(value) and 'CanvasText' not in value and 'ruler' not in selector)):
