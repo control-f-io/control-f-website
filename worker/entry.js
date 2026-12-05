@@ -1,11 +1,14 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { sendPortalLogin } from "./mail.js";
+import { sendPortalLogin, portalMailStatus } from "./mail.js";
 
 export { default } from "./index.js";
 
 // This named RPC entrypoint has no public HTTP route.
 export class PortalMailer extends WorkerEntrypoint {
   async sendLogin(message) {
-    await sendPortalLogin(this.env, message);
+    return await sendPortalLogin(this.env, message);
+  }
+  async deliveryStatus(email) {
+    return portalMailStatus(this.env, email);
   }
 }
