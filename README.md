@@ -1,5 +1,7 @@
 # Website of control-f
 
+**Rule 1. Never use edge highlights.** This applies to every page, component and state in both languages. [Control-F design rules](design-system/index.html#edge-highlights)
+
 The website is the 2026 brand: the pages under [`design-system/patterns/`](design-system/patterns/),
 served from the repository root. **Eighteen written pages** — landing page, Expertise,
 Über uns, News and a topic and an article, Suche and its empty state, Karriere and a
