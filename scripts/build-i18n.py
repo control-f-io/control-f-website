@@ -312,6 +312,10 @@ SWITCH = re.compile(r'<a class="cf-nav__lang" href="(?:/en/|en/)?([a-z0-9-]*)(?:
 SWITCH_EN = ('<a class="cf-nav__lang" href="%s"'
              ' hreflang="de" lang="de" aria-label="Auf Deutsch wechseln">DE</a>')
 
+# The portal is hosted separately and selects its language from the URL.
+PORTAL_LOGIN = re.compile(
+    r'(href="https://control-f-customer-portal\.rapid-silence-2113\.workers\.dev/\?lang=)de"')
+
 # ALTERNATE. Both editions are named on both pages, each one pointing at
 # itself as well as at the other — a self-referencing alternate is what tells
 # a crawler the set is complete. From inside en/ the German page is one level
@@ -395,6 +399,7 @@ def structural(doc, name):
         route = href.split('#')[0].split('?')[0]
         return 'href="/en' + href + '"' if route in route_sources() and not route.startswith('/en/') else m[0]
     doc = re.sub(r'href="(/[^"]*)"', translated_route, doc)
+    doc = PORTAL_LOGIN.sub(r'\1en"', doc)
 
     doc, n = ADDRESS.subn(ADDRESS_EN, doc)
     if n not in (0, 2):
