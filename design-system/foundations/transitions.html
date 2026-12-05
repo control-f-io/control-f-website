@@ -14,28 +14,12 @@
 <link rel="stylesheet" href="../assets/css/components.css">
 <link rel="stylesheet" href="../assets/css/docs.css">
 <style>
-  /* The posed diagram below is the shipping mechanism held still. It is built
-     the same way — a foil-filled box with two clipped layers over it, the
-     outgoing one offset by --stroke-2 so the foil shows through the gap — so
-     what you see here is what the browser draws, at three positions instead
-     of sixty per second. It exists because the transition itself cannot be
-     photographed, and because a browser that does not support the transition
-     should still be able to read what it would have looked like.
 
-     The frames are 2:1, which makes the arithmetic visible: an --angle-a edge
-     runs half the frame's height sideways over its full height, and at 2:1
-     half the height is a quarter of the width. Hence --run: 25%.
-
-     --gap is the one honest lie. It ships at --stroke-2, which in a frame this
-     size is a hairline you cannot read a colour off, so the diagram opens it
-     to 6 px and says so in the caption. Everything else is the real value. */
   .vt-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
   .vt-stage {
     --run: 25%;
-    --gap: 6px;
     position: relative;
     aspect-ratio: 2 / 1;
-    background: var(--gradient-foil);
     border: var(--stroke-1) solid var(--border-strong);
     overflow: hidden;
     overflow: clip;
@@ -46,12 +30,10 @@
     background: var(--grey-000);
     clip-path: polygon(0 0, calc(var(--p) + var(--run)) 0, var(--p) 100%, 0 100%);
   }
-  /* Outgoing keeps everything ahead of it, --gap further on. That offset is
-     the contour: two pages, neither of them in it, the light layer behind. */
+
   .vt-stage__out {
     background: var(--grey-100);
-    clip-path: polygon(calc(var(--p) + var(--run) + var(--gap)) 0, 100% 0, 100% 100%,
-                       calc(var(--p) + var(--gap)) 100%);
+    clip-path: polygon(calc(var(--p) + var(--run)) 0, 100% 0, 100% 100%, var(--p) 100%);
   }
   /* Stand-in content. The two halves have to be legibly two different pages
      rather than two greys, or the edge has nothing to be an edge between — so
@@ -95,8 +77,7 @@
     <p>
       A static site normally navigates the way paper does: the sheet is thrown away and
       another one is put down. This one does not. Navigation is <em>drawn</em> — one edge at
-      the brand angle crosses the screen, the arriving page appears behind it, and the light
-      layer rides the edge. Contour before fill, spent on a moment instead of on a box.
+      the brand angle crosses the screen, the arriving page appears behind it, and both surfaces meet flush.
     </p>
   </header>
 
@@ -134,20 +115,11 @@
 
   <section class="docs-section" id="anatomy">
     <h2>The edge, posed</h2>
-    <p>
-      Three positions of the same edge, built the same way the shipping transition is and
-      held still. The pale half is the page arriving, the grey half is the page leaving, and
-      the line between them is not a border on either of them — it is
-      <code>--gradient-foil</code>, showing through a gap where the outgoing page has already
-      been cut away and the incoming one has not yet reached. One value is enlarged: the gap
-      is 6 px here and <code>--stroke-2</code> in the real thing, because at a sixth of
-      viewport width two pixels is a hairline you cannot read a colour off. The angle, the
-      run and the clip arithmetic are the shipping values.
-    </p>
+    <p>The two snapshots meet at the same moving cut. The three frames show the angle and direction of the wipe.</p>
     <div class="docs-demo docs-demo--flat">
       <div class="vt-stages">
         <figure style="margin:0">
-          <div class="vt-stage" style="--p: 8%" role="img" aria-label="The wipe near its start: a narrow sliver of the incoming page at the left, the foil-lit edge just inside the frame.">
+          <div class="vt-stage" style="--p: 8%" role="img" aria-label="The wipe near its start: a narrow sliver of the incoming page at the left.">
             <div class="vt-stage__layer vt-stage__out"><div class="vt-stage__mark"></div><div class="vt-stage__rule"></div><div class="vt-stage__rule"></div></div>
             <div class="vt-stage__layer vt-stage__in"><div class="vt-stage__mark"></div><div class="vt-stage__rule"></div></div>
           </div>
@@ -169,16 +141,7 @@
         </figure>
       </div>
     </div>
-    <p>
-      The hue is the whole point of drawing it this way rather than picking a colour. The foil
-      is one gradient across the entire viewport and only two pixels of it are ever visible at
-      once, so the line changes as it travels — lime for the first instant, Glas and Sky
-      through the middle, Violett as it leaves, which is exactly the order of the three
-      frames above. That is the north star of the brand — iridescent, light-reactive,
-      shifting as you move past it — obtained by moving past it, which is the only way a real
-      foil ever gives it up. Nothing here is a second gradient; it is
-      <code>--gradient-foil</code> sampled by an aperture.
-    </p>
+
 
     <h3>Why 63.43°</h3>
     <svg class="vt-angle" viewBox="0 0 420 200" style="width:100%;max-width:32rem;margin-inline:auto;display:block" fill="none" stroke="currentColor" aria-label="A viewport rectangle with an edge at 63.43 degrees crossing it. The edge's horizontal run across the full height is half the height.">
@@ -298,52 +261,10 @@
       and there is no markup, no attribute and no script. What follows is the whole
       implementation, for reading rather than for pasting.
     </p>
-    <pre class="docs-code"><span class="com">/* Opt in. Both documents must; a page that does not is navigated to plainly. */</span>
-<span class="tag">@media</span> (prefers-reduced-motion: no-preference) {
-  <span class="tag">@view-transition</span> { <span class="attr">navigation</span>: <span class="val">auto</span>; }
-}
-
-<span class="com">/* Furniture. Named = lifted out of the page snapshot = holds still.
-   The bar's two plates, not the bar — see "The bar cannot carry the name". */</span>
-body &gt; .cf-nav .cf-logo        { <span class="attr">view-transition-name</span>: <span class="val">cf-nav-logo</span>; }
-body &gt; .cf-nav .cf-nav__list   { <span class="attr">view-transition-name</span>: <span class="val">cf-nav-links</span>; }
-body &gt; .cf-nav .cf-nav__toggle { <span class="attr">view-transition-name</span>: <span class="val">cf-nav-toggle</span>; }
-body &gt; .cf-footer { <span class="attr">view-transition-name</span>: <span class="val">cf-footer</span>; }
-
-<span class="tag">@media</span> (prefers-reduced-motion: no-preference) {
-  <span class="com">/* The UA default is plus-lighter, correct for a cross-fade and wrong for a
-     wipe: under a wipe both snapshots are opaque wherever they overlap, and
-     plus-lighter adds two opaque pages to white. */</span>
-  <span class="tag">::view-transition-old</span>(root),
-  <span class="tag">::view-transition-new</span>(root) { <span class="attr">mix-blend-mode</span>: <span class="val">normal</span>; <span class="attr">animation</span>: <span class="val">none</span>; }
-
-  <span class="com">/* The light layer, seen through the gap. The group paints behind both
-     snapshots, so it shows only in the 2 px band that belongs to neither. */</span>
-  <span class="tag">::view-transition-group</span>(root) { <span class="attr">background</span>: <span class="val">var(--gradient-foil)</span>; }
-
-  <span class="tag">::view-transition-old</span>(root) { <span class="attr">animation</span>: cf-rake-out <span class="val">var(--duration-slow)</span> <span class="val">var(--ease-out)</span> both; }
-  <span class="tag">::view-transition-new</span>(root) { <span class="attr">animation</span>: cf-rake-in  <span class="val">var(--duration-slow)</span> <span class="val">var(--ease-out)</span> both; }
-}
-
-<span class="com">/* One parallelogram, slid from one side to the other. The incoming page keeps
-   what is behind the edge; the outgoing page keeps what is ahead of it,
-   --stroke-2 further on, and that offset is the contour. */</span>
-<span class="tag">@keyframes</span> cf-rake-in {
-  <span class="tag">from</span> { <span class="attr">clip-path</span>: polygon(0 0, 0 0, calc(-1 * <span class="val">var(--angle-a-run)</span>) 100%, 0 100%); }
-  <span class="tag">to</span>   { <span class="attr">clip-path</span>: polygon(0 0, calc(100% + <span class="val">var(--angle-a-run)</span>) 0, 100% 100%, 0 100%); }
-}
-<span class="tag">@keyframes</span> cf-rake-out {
-  <span class="tag">from</span> { <span class="attr">clip-path</span>: polygon(<span class="val">var(--stroke-2)</span> 0, 100% 0, 100% 100%,
-                       calc(<span class="val">var(--stroke-2)</span> - <span class="val">var(--angle-a-run)</span>) 100%); }
-  <span class="tag">to</span>   { <span class="attr">clip-path</span>: polygon(calc(100% + <span class="val">var(--stroke-2)</span> + <span class="val">var(--angle-a-run)</span>) 0, 100% 0, 100% 100%,
-                       calc(100% + <span class="val">var(--stroke-2)</span>) 100%); }
+    <pre class="docs-code">@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
 }</pre>
-    <p>
-      Two <code>polygon()</code>s with the same vertex count interpolate vertex by vertex, so
-      the edge stays straight and stays at 63.43° at every frame — the shape is translated, not
-      morphed. This is also why the gap stays exactly <code>--stroke-2</code> wide the whole
-      way across: both clips carry the same offset in the same units, so it cannot drift.
-    </p>
+    <p>The incoming snapshot meets the outgoing snapshot along the same diagonal.</p>
   </section>
 
   <section class="docs-section" id="failure">
@@ -421,7 +342,7 @@ body &gt; .cf-footer { <span class="attr">view-transition-name</span>: <span cla
         <ul>
           <li>Name chrome that is identical across pages, so it holds still.</li>
           <li>Keep the edge on <code>--angle-a</code> and the run on <code>--angle-a-run</code>.</li>
-          <li>Let the light come from <code>--gradient-foil</code> through a gap, not from a coloured border.</li>
+          <li>Keep the cut flush throughout the transition.</li>
           <li>Put the opt-in inside <code>prefers-reduced-motion: no-preference</code>, always.</li>
           <li>Reset <code>mix-blend-mode</code> before replacing the default cross-fade with anything opaque.</li>
           <li>Check that a name is unique in every document that can carry the element.</li>

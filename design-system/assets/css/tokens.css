@@ -2433,7 +2433,7 @@
      the overlap window and through clear page produce the same median
      (16.7 ms) and overlapping p95 ranges. */
   --glass-blur:       blur(16px) saturate(1.08);
-  --glass-border:     1px solid rgba(255, 255, 255, 0.55);
+  --glass-border: var(--stroke-1) solid var(--border-default);
 
   /* THE REFRACTION LINE IS GONE, and this is the record of it rather than the
      token. A 1 px dark ring — black 55 %, drawn one pixel inside the lit rim —
@@ -2474,206 +2474,6 @@
      every frame for no visible gain. 16 px radius, 24 px of reach. */
   --glass-lookahead: 24px;
 
-  /* The lit edge of a glass sheet — white at the rim, drifting through Glas
-     into Sky as it runs out. This is the foil, at one pixel: hue travel
-     inside a narrow luminance band, not a shine.
-
-     ON BOTH GLASS SURFACES, which it was not until now. The navigation sheet
-     ends at it full width (.cf-nav::after); the hero button ends at it too,
-     windowed to the left 62 % of the plate so the Sky tail expires before
-     the face gradient's lime begins. The window is the whole of the
-     adaptation — same stops, same order, same alphas — because a plate with
-     lime at one end cannot carry the material's chroma at that end as well.
-     See .cf-btn--glass for the measurement the 62 % comes from.
-
-     Anything windowing this token has to size the LAYER and leave the
-     gradient alone. Rewriting the stop positions to fit a narrower box would
-     fork the family into two edges that merely resemble each other.
-
-     It resembles the foil in hue travel only, NOT in interpolation error,
-     and the difference is worth a number because "it is the foil" invites a
-     later run to move it into the oklab @supports block with the rest of the
-     family. Max ΔEok between the sRGB and oklab paths, computed per leg:
-
-       lime  -> Glas     0.04430     the legs the family corrects for
-       Glas  -> Sky      0.00148     --glass-edge
-       Weiss -> Glas     0.00045     --sheen-panel
-       Glas  -> CF-Grau  0.00073     already left on sRGB deliberately
-
-     --sheen-panel diverges LESS than a leg the system has already decided
-     is not worth correcting, and --glass-edge is thirty times below the lime
-     legs. Neither carries lime, which is where the two paths actually part.
-     They belong in sRGB; leaving them here is a decision, not an oversight.
-     Composited at their real alphas the numbers are a third of that again —
-     --glass-edge peaks at 0.00049 over CF-Grau, --sheen-panel at 0.00019.
-
-     THE ARC IS THE OTHER CORRECTION AND IT DOES APPLY HERE, which the
-     paragraph above does not say and was read for a year as though it did.
-     The path question is "sRGB or oklab", and the answer for this leg is the
-     one just given: they agree to 0.00148 and either is fine. The ARC
-     question is "straight line or polar", and BOTH straight lines cut the
-     same corner — see THE ARC under --foil-stops. Glas -> Sky turns 64.6
-     degrees of hue at nearly constant chroma, so the chord between them falls
-     inside the circle they sit on and the middle of this edge greys out
-     exactly where it is supposed to be turning.
-
-     THE ALPHA IS NOT AN EXCUSE, and that is the part that took a measurement.
-     The reason this leg went uncorrected is that it carries alpha and
-     check-gradient-family.py exempted a translucent stop, on the argument
-     that "what such a stop renders as depends on what is behind it". True of
-     the colour and false of the PATH. A gradient interpolates premultiplied,
-     so over any fixed backdrop the pixel is
-
-         R(t) = lerp(C1a1, C2a2) + bg * (1 - lerp(a1, a2))
-
-     which is affine in t: a straight line between the two composited ends, on
-     every surface this is ever drawn over. The chord is therefore a fact
-     about the stop pair, and the sag is there on all of them —
-
-       chroma at the midpoint, against the polar arc through the same two ends
-         over CF-Grau  -16.9 %    over Weiss  -20.1 %    over the wash  -15.2 %
-         inverse, over Schwarz  -22.4 %    over anthracite  -11.5 %
-
-     against the 16.0 % the foil's own Glas -> Sky leg was corrected for. The
-     exemption was hiding a defect the size of the one the arc exists to fix,
-     on the one lit edge in the system drawn the full width of the viewport.
-
-     SO THIS LEG CARRIES ITS WAYPOINT, at 67 % — the midpoint of 54 % and
-     80 % — and its value is the leg's own polar midpoint, derived the way the
-     other four are and not picked. Alpha changes only the arithmetic, and CSS
-     Color 4 states it: in a polar space the rectangular components are
-     premultiplied and hue is not. So L and C are weighted 0.6 / 0.4 by the
-     two alphas and the hue sits at a plain half, which is exactly what
-     color-mix(in oklch shorter hue, <this leg's two stops>) returns —
-     oklch(0.8402 0.0635 211.67 / 0.349) — and the alpha is the mean, because
-     alpha interpolates linearly and a waypoint carrying anything else would
-     put a step in the ramp's transparency at the one position it was added to
-     smooth.
-
-     Max dEok from the true polar arc over the leg, before and after:
-
-       over CF-Grau  0.00513 -> 0.00234      over Weiss  0.00493 -> 0.00253
-       over the wash 0.00483 -> 0.00230      inverse, Schwarz 0.00539 -> 0.00291
-
-     The same order the foil's own waypoints bought (0.00722 -> 0.00212), and
-     nothing else moves: both ends, both alphas and the 16 % and 100 % stops
-     are untouched, so every composited figure in this block — the 0.916 /
-     0.878 / 0.819 band, the 152 degrees across it, the 62 % window on
-     .cf-btn--glass — holds unre-measured. The waypoint sits inside the band it
-     splits at L 0.840 and adds no hue the leg was not already travelling
-     through.
-
-     It is a literal, like the four in the two foils, and it carries their
-     trap: recompute it if Glas or Sky moves. check-gradient-family.py checks
-     the arc on translucent legs now and re-derives this from --cf-glas,
-     --cf-sky and the two alphas rather than trusting the hex.
-
-     DO NOT "correct" the Sky stop below to sky-300 for consistency with the
-     foil. It looks like drift — the foil is built on sky-300 at OKLab L
-     0.865 to hold its 0.820-0.945 band, and this uses core Sky at L 0.735 —
-     but the comparison has to be made composited, because these stops carry
-     alpha and the foil's do not. At their declared alphas over CF-Grau these
-     three land at Weiss 0.916, Glas 0.878, Sky 0.819: a span of 0.098 inside
-     the foil's own 0.125, with 152 degrees of hue across it. A family member.
-     Swapping in sky-300 takes the composited Sky to 0.857 and collapses the
-     span to 0.059, which is where iridescence becomes a flat tint — the same
-     failure the foil's note describes for the 500s, running the other way. */
-  --glass-edge: linear-gradient(90deg,
-                  rgba(255, 255, 255, 0)    0%,
-                  rgba(255, 255, 255, 0.42) 16%,
-                  rgba(197, 235, 226, 0.42) 54%,
-                  /* arc waypoint, Glas -> Sky. See THE ARC IS THE OTHER
-                     CORRECTION above; recompute if either end moves. */
-                  rgba(154, 214, 227, 0.35) 67%,
-                  rgba(114, 176, 226, 0.28) 80%,
-                  rgba(255, 255, 255, 0)   100%);
-
-  /* The specular that crosses the rim as the page scrolls. It is the only
-     motion the navigation sheet has, and — since the hero button and the
-     info-card plate grew rim layers of their own — the motion every lit glass
-     surface in the system shares.
-
-     ON ALL THREE, on the same band, at the same two endpoints, and this
-     sentence named two of them for two releases after the third shipped.
-     .cf-nav::after carries it across the full width of the bar, scrubbed by
-     the document, because a bar is a plane the whole page moves under.
-     .cf-btn--glass::before carries it across the rim's own 62 % window,
-     scrubbed by the button's passage through the viewport, because a button
-     is one object the reader carries up the screen once.
-     .cf-info-card--glass::before carries it across the plate, scrubbed the
-     same way — or by the pin's own timeline where the plate is pinned and has
-     no passage of its own. Same band, same parking positions; only the
-     container and the clock differ. The button's copy exists because every
-     other response that plate makes is gated on a pointer, and a touch reader
-     was getting none of them.
-
-     ACHROMATIC ON PURPOSE, and the reason is already settled elsewhere in
-     the system rather than decided here: a specular is the source reflected,
-     not the surface coloured. --glass-edge above carries this material's hue
-     travel and the specular carries none — one lit edge with hue, one
-     specular without. That is exactly the division .cf-btn--glass makes
-     between --glass-edge and --cf-specular, and this is the same division
-     one pixel tall. A Glas tail would put the sheet's chroma in two places
-     at once. Do not "fix" it.
-
-     Transparent at both ends so the band arrives and leaves without a seam,
-     and 40 % of the bar wide — narrow enough to read as light passing rather
-     than as the rim brightening. White 0.45 is the hero button's specular
-     value, near enough; over --glass-edge's own 0.42 white it peaks around
-     0.68 composited, on one pixel.
-
-     IT IS PARKED OFF THE LEFT EDGE AT REST, and that is what makes the
-     un-animated state byte-for-byte the drawing that is there today: no
-     scroll timeline, no reduced-motion preference honoured, no support at
-     all, and the only thing on the rim is --glass-edge unchanged. The light
-     is an enhancement on top of the designed state, never a replacement for
-     it. Both consumers declare that parked position themselves rather than
-     leaning on the keyframe's `from`, so the guarantee survives the
-     animation being switched off by any of its four doors.
-
-     IT TOUCHES ONE ROW, measured on the button rather than argued. The
-     rendered plate with the band running, differenced against the same plate
-     with it parked, landing page at 1280 px: of 256 x 48 pixels, 54 differ by
-     more than one level and all 54 are on row 0, max delta 13. Rows 1 to 47 —
-     the whole label and every pixel of bearing tint under it — come back
-     byte-identical. A 1 px strip on the border box cannot reach a floor set
-     by background-color, and this is the measurement that says so. */
-  --glass-rim-light: linear-gradient(90deg,
-                       rgba(255, 255, 255, 0)    0%,
-                       rgba(255, 255, 255, 0.45) 50%,
-                       rgba(255, 255, 255, 0)   100%);
-
-  /* WHERE THAT BAND STANDS AND HOW FAR IT TRAVELS — three numbers that were
-     written out three times, plus twice more inside three pairs of keyframes,
-     and had to stay equal to each other by hand.
-
-     The gradient above is the material. These are its geometry, and geometry
-     is exactly what the comment two blocks up says the three surfaces share:
-     "same band, same parking positions; only the container and the clock
-     differ". A fact three rules restate is a fact three rules can disagree
-     about — the same argument --glass-blur already won for the radius, one
-     property over.
-
-     THE TWO ENDPOINTS ARE ARITHMETIC, NOT TASTE, and the arithmetic is what
-     binds them to the width. A background layer positioned at P is offset by
-     P x (container - image), so a band b wide sits with its left edge at
-     P(1-b)W and its right edge at P(1-b)W + bW. Fully off the left needs
-     P <= -b/(1-b); fully off the right needs P >= 1/(1-b). At b = 40 % that
-     is -66.7 % and +166.7 %, and the two values below clear both with a
-     little air. Move the band and both endpoints move with it — which is now
-     a check rather than a warning: check-glass-budget.py re-derives both
-     bounds from the band and fails a pair that no longer clears the box, and
-     fails a rim rule that writes any of the three as a literal.
-
-     They are percentages without a unit pair on purpose: each consumer writes
-     `var(--glass-rim-park) 0` and supplies its own vertical, because the rim
-     layer is one pixel tall on every surface and 0 is the only value it can
-     have. Keeping the y out of the token is what lets the button — whose rim
-     is a single layer, where the bar's and the plate's are two — read exactly
-     the same names. */
-  --glass-rim-band:  40%;
-  --glass-rim-park:  -70%;
-  --glass-rim-cross: 170%;
 
   /* Light crossing a flat panel — the hover state of any surface that is
      *not* glass. Parked in its own transparent half and slid across on
@@ -2685,40 +2485,7 @@
                    rgba(255, 255, 255, 0.5) 78%,
                    rgba(197, 235, 226, 0.34) 100%);
 
-  /* AND THE LIT PANEL WAS THREE COPIES OF THREE NUMBERS. The same fact the
-     three tokens above rescued the rim from, one material over. The gradient
-     is the material; this is its geometry, and it was written out by hand on
-     .cf-accordion__summary, .cf-blog-card and the register — a `200% 100%`
-     size, a `0 0` park and a `100% 0` answer, three times each, on three
-     surfaces that are never on screen together. The rim's own comment two
-     blocks up says why that is a defect rather than a repetition: a fact
-     three rules restate is a fact three rules can disagree about, and no
-     screenshot of any one of them would show it.
 
-     THE PARK IS ARITHMETIC, AND ITS MARGIN IS ZERO. The sheen slides rather
-     than crosses — it arrives and stays for as long as the pointer does — so
-     its two endpoints are the image's own two ends, 0 % and 100 %, and none of
-     claim 8's off-canvas arithmetic applies. What is not free is the rest
-     state. The image is b times the box, so at the park the box shows the
-     image's first 1/b, and the panel is clean there ONLY IF the gradient's
-     transparent head reaches at least that far. At b = 200 % the window is
-     50 % and --sheen-panel's head ends at exactly 50 %: the guarantee holds,
-     with nothing to spare, in both themes.
-
-     That is a tighter tolerance than the rim's, which clears its bounds "with
-     a little air", and it fails in the direction nobody reviews. Narrow the
-     band, or move the 50 % stop one point right, and every lit panel in the
-     system ships a permanent white wash across its text at rest — on the page
-     wash, under prose, with no hover involved and no frame of animation to
-     catch it. The park is also what the reduced-motion reader sees, because
-     the durations collapse to 1 ms and the transition stops being one.
-     check-glass-budget.py's tenth claim re-derives the window from the band
-     and reads the head out of --sheen-panel itself, in every theme that
-     declares one, rather than comparing either to a table.
-
-     Unitless, for the reason --glass-rim-park is: each consumer writes
-     `var(--sheen-park) 0` and supplies its own vertical, which is 0 on every
-     surface because the light crosses horizontally on all of them. */
   --sheen-band:  200%;
   --sheen-park:    0%;
   --sheen-cross: 100%;
@@ -2879,81 +2646,7 @@
   --z-modal: 400;
 }
 
-/* ==========================================================================
-   INTERPOLATION
-   Everything above is stated in sRGB, because sRGB is what every browser
-   understands and what the designer's files are measured in. sRGB is not,
-   however, where light mixes. Interpolating lime → Glas in sRGB dips through
-   #D0F38C at the quarter point; the same stops in OKLab give #CFF4AF, which
-   holds 0.01 more lightness and visibly more chroma through the crossover.
-   The dip is small on any one gradient and cumulative across a page of them.
 
-   So the family is re-declared once, in OKLab, behind a support test. The
-   stops do not move — only the path between them.
-
-   OKLab and not OKLCh: OKLCh interpolates hue along an arc, and CF-Grau and
-   Weiss are achromatic, so their hue is arbitrary and the arc through them
-   is unpredictable. The family is built on both. OKLab is rectangular and
-   has no hue to swing. Where a hue path is wanted it is written as an
-   explicit stop instead — see --gradient-spectrum.
-
-   Browsers without `in oklab` (roughly 7 %) keep the sRGB declarations
-   above unchanged. Nothing degrades; the ramp is only slightly duller.
-
-   SVG CANNOT DO THIS, AND EVERY SVG IN THE SYSTEM STILL HAS TO. There is no
-   `in oklab` on a <linearGradient>, so a drawing that carries the family's
-   ramp carries the oklab path by hand instead: ONE EXTRA STOP AT 19 % OF THE
-   LIME LEG, measured from lime, coloured at the oklab path's value there.
-   That is the convention, and it is the same 19 % everywhere so the drawings
-   cannot drift apart from each other:
-
-     lime -> Glas    #DBFC60 at 19 %   process cards, 404, illustration docs,
-                                       and the signet — which is the one place
-                                       this ramp is not in a file at all: see
-                                       EMITTERS in check-gradient-family.py
-     lime -> Weiss   #E6FF66 at 19 %   cf-wallpaper-feld-dark.svg
-
-   THIS PARAGRAPH IS NOW ENFORCED RATHER THAN MERELY WRITTEN. It held across
-   twenty gradients and broke on the twenty-first — patterns/expertise.html drew
-   four objects on the near rake and gave all four the mid rake's waypoint
-   offset, so 19 % of the leg was painted at 30.3 % of it and the ramp measured
-   dE 0.0265 instead of 0.0116. A convention applied by hand has a half-life.
-   scripts/check-gradient-family.py walks every gradient the site ships and
-   recomputes both numbers — the offset from the leg's own ends, the colour from
-   the oklab path — so the two hexes above are re-derived rather than trusted,
-   and CI runs it on every pull request. If you add a gradient, add it in this
-   family and the script will say so.
-
-   IT WALKS FILES, AND ONE MEMBER OF THIS FAMILY IS NOT IN ONE. The signet's
-   ramp is a stop table in javascript, printed into a <linearGradient> at
-   DOMContentLoaded, and the same four stops again in python, rasterised into
-   every Open Graph plate. Neither is markup on disk, so the brand's own mark
-   carried the one gradient here nothing had ever read — while its two copies
-   were held to EACH OTHER by check-signet-parity.py, which is the single
-   arrangement in which moving a palette value goes stale in both at once and
-   still passes. Both tables are now read directly. → EMITTERS in that file.
-
-   19 % is a convention rather than an optimum, and the difference is small
-   enough to be worth spending: on the lime-to-Weiss leg the best single
-   waypoint sits at 21 % and buys 0.0013 of dE over the family's 19 %.
-
-   ONE STOP AND NOT TWO. A single waypoint takes the lime legs from dE 0.045
-   and 0.047 down to 0.012 — about three quarters of the error. A second
-   waypoint reaches 0.009 and no further, because what is left is the short
-   first segment either side of the first stop, which no stop placed after it
-   can straighten. Not worth a stop.
-
-   AN INLINE STYLE ATTRIBUTE IS THE SAME PROBLEM WEARING CSS. @supports cannot
-   reach one, so a gradient written into a style="" is on the sRGB path
-   whatever this block says. Compose it on a class instead — .material-rake is
-   the worked example, and it exists because two documentation pages had done
-   exactly this.
-
-   Legs the family deliberately leaves in sRGB are listed with their measured
-   divergence at --glass-edge above. Weiss -> Glas is one of them, at 0.00045;
-   LIME -> WEISS IS NOT, at 0.04651, and one file spent a while confusing the
-   two. See the comment in cf-wallpaper-feld-dark.svg.
-   ========================================================================== */
 @supports (background: linear-gradient(in oklab, red, blue)) {
   :root {
     /* One line, for the reason the two foils are one line each: the stops are
@@ -3029,20 +2722,6 @@
   --surface-glass-solid: var(--surface-raised);
   --glass-border:        1px solid rgba(255, 255, 255, 0.18);
 
-  /* The same edge at the inverse theme's own alphas, and it carries the same
-     arc waypoint for the same reason — the leg turns wherever it is drawn.
-     Its value is not a copy of the light theme's: the polar midpoint weights L
-     and C by the two alphas, and 0.26 / 0.18 weights them 0.591 / 0.409 where
-     0.42 / 0.28 weights them 0.6 / 0.4. Measured over this theme's own
-     grounds, chroma at the midpoint against the arc: -22.4 % to +2.4 % on
-     Schwarz, -11.5 % to -2.0 % on anthracite. */
-  --glass-edge: linear-gradient(90deg,
-                  rgba(255, 255, 255, 0)    0%,
-                  rgba(255, 255, 255, 0.26) 16%,
-                  rgba(197, 235, 226, 0.26) 54%,
-                  rgba(153, 214, 226, 0.22) 67%,
-                  rgba(114, 176, 226, 0.18) 80%,
-                  rgba(255, 255, 255, 0)   100%);
   --sheen-panel: linear-gradient(90deg,
                    rgba(255, 255, 255, 0)    0%,
                    rgba(255, 255, 255, 0)   50%,
@@ -3257,62 +2936,7 @@
    that a token added to the inverse block cannot punch a hole in a fallback
    again. */
 
-/* AND THE LIGHT HAS TO GO WITH THE MATERIAL, which is this same argument one
-   token further out and the reason it took a third pass to find. The block
-   above turned --glass-border over. It left --glass-edge and --glass-rim-light
-   declared, and those two are not a boundary — they are the material's own
-   light, and with the blur off there is no material for light to be on.
 
-   WHAT THAT COSTS, ARITHMETIC RATHER THAN ARGUED. The lit edge is painted on
-   the same row as the contour the block above installs, and it is white, so it
-   takes the contour back off. On the light theme's opaque plate, #E7E7E7:
-
-                                        paints    against the plate
-     --glass-edge      white 42 %      (241)          1.095:1
-     + --glass-rim-light white 45 %    (247)          1.154:1
-     --border-default  black 24 %      (176)          1.754:1
-
-   And against the page it stands on, which is the number that matters, because
-   the wash runs the whole 207-to-255 range on every screen at every scroll
-   position:
-
-                    wash 207   wash 231   wash 243   wash 255
-     lit edge         1.376      1.095      1.053      1.129
-     contour          1.395      1.754      2.022      2.169
-
-   The lit edge INVERTS inside the wash's own range — lighter than the page at
-   the top of the viewport, darker at the bottom, 1.05:1 where the two cross —
-   which is the exact failure --surface-sunken was retired for and the act
-   rail's white rim was measured out of. The contour holds one direction the
-   whole way down. Same sentence, same wash, one token over.
-
-   IT IS ONE SURFACE'S WHOLE BOUNDARY AND THREE OTHERS' TOP EDGE. .cf-nav::after
-   and .material-glass-edge are sheets that END at a single edge rather than
-   closing a perimeter, so the lit hairline is all they have; .cf-btn--glass,
-   .cf-info-card--glass::before and the button's own rim paint it ON the border
-   they already close with, so there it is a white line washing out a contour
-   that was correct underneath. Turning the token off fixes the second case by
-   itself — the border is already right — and the two single-edge sheets take
-   the contour explicitly, beside the forced-colours rules that already redraw
-   them for the same reason one door over (components.css .cf-nav::after,
-   base.css .material-glass-edge).
-
-   `none` and not a colour, because both tokens are consumed as background-image
-   LAYERS in a list — `var(--glass-rim-light), var(--glass-edge)` on two of the
-   three rims, one layer of three on the button's plate. `none` is a valid
-   background-image, the sizes and positions beside it are simply not consulted,
-   and @keyframes cf-glass-rim goes on animating a background-position that now
-   moves nothing. No consumer needs a fallback of its own, which is what these
-   blocks are for.
-
-   BOTH SCOPES, THOUGH ONLY ONE OF THEM MEASURES AS A FAILURE. In the inverse
-   theme the edge is white 26 % on #1F1F1F and reads 2.35:1, brighter than the
-   18 % rim beside it rather than weaker — no plate is lost. It still goes,
-   because the rule is about the material and not about the number: no blur, no
-   glass, no light on glass. A theme-dependent answer here would be two
-   materials wearing one name.
-
-   scripts/check-glass-solid-edge.py's third claim holds this. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
     --glass-blur:          none;
@@ -3321,8 +2945,8 @@
     --surface-glass-thin:  var(--surface-glass-solid);
     --surface-glass-veil:  rgba(255, 255, 255, 0.72);
     --glass-border:        var(--stroke-1) solid var(--border-default);
-    --glass-edge:          none;
-    --glass-rim-light:     none;
+
+
   }
   [data-theme="inverse"] {
     --glass-blur:          none;
@@ -3331,33 +2955,12 @@
     --surface-glass-thin:  var(--surface-glass-solid);
     --surface-glass-veil:  rgba(0, 0, 0, 0.72);
     --glass-border:        var(--stroke-1) solid rgba(255, 255, 255, 0.18);
-    --glass-edge:          none;
-    --glass-rim-light:     none;
+
+
   }
 }
 
-/* The reader has asked for less transparency. Give them none of it: opaque
-   plates, no blur, and the edge STAYS AN EDGE — but as the contour the block
-   above derives, not as the lit rim, for the reason that block measures. This
-   sentence used to read "the edge light stays because it is a contour, not a
-   translucency", which conflated the two lines this material has and the
-   material chapter separates: --glass-border is the contour a sheet closes
-   with, --glass-edge is the lit hairline it ends at. Only the first of them is
-   a boundary, and on an opaque plate inside the wash's own range a white one
-   is not a boundary either. Leaving a tint translucent while switching the
-   blur off is the worst of the three states — content behind it bleeds through
-   sharp — so the inverse case is spelled out rather than inherited.
 
-   THE TWO LIGHT TOKENS GO HERE TOO, and here the request settles it before the
-   measurement does. The block above turns --glass-edge and --glass-rim-light
-   off because a plate with no blur has no material for light to sit on; a
-   reader who has asked for less transparency has asked for the plate, and a
-   specular travelling across it on every scroll is the material asserting
-   itself anyway. It is also the one door where the tint goes fully opaque on
-   all three surfaces, so the nav band — the only sheet whose whole boundary is
-   that hairline — is at its most exposed: an absolute grey bar across the top
-   of every page, bounded by a white line the wash catches up with and passes.
-   The arithmetic is in the block above and is the same on this side of it. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass-blur:          none;
@@ -3366,8 +2969,8 @@
     --surface-glass-thin:  var(--surface-glass-solid);
     --surface-glass-veil:  var(--surface-glass-solid);
     --glass-border:        var(--stroke-1) solid var(--border-default);
-    --glass-edge:          none;
-    --glass-rim-light:     none;
+
+
   }
   [data-theme="inverse"] {
     --glass-blur:          none;
@@ -3376,174 +2979,12 @@
     --surface-glass-thin:  var(--surface-glass-solid);
     --surface-glass-veil:  var(--surface-glass-solid);
     --glass-border:        var(--stroke-1) solid rgba(255, 255, 255, 0.18);
-    --glass-edge:          none;
-    --glass-rim-light:     none;
+
+
   }
 }
 
-/* THE THIRD FALLBACK, and it was missing. foundations/materials.html said in
-   so many words that forced colours is "the one context where none of the
-   arithmetic above applies" — that the platform decides the edge, the border
-   survives, and this system has nothing to do. That is true of the BUTTON,
-   which has a real border and gets it back in LinkText. It is not true of the
-   material, and the sentence is why nobody looked.
 
-   Measured in Chromium with forced colours active, landing page at 1280:
-
-     .cf-nav::after   background-image  ->  `none, none`
-     .cf-btn--glass   background-image  ->  `none, none, none`
-     .cf-nav::before  backdrop-filter   ->  blur(16px) saturate(1.08)   (live)
-     .cf-btn--glass   background-color  ->  rgba(255,255,255,0.46)      (kept)
-
-   THE LAST ROW IS RIGHT AND THE READING TAKEN FROM IT WAS NOT, which is worth
-   more than the row. It used to be read here as "background-color is not among
-   the properties forced colours overrides in Chromium" — and that sentence,
-   written from a WHITE tint, cannot be told apart from the truth by a white
-   tint. Chromium does force this property; what it PRESERVES is the alpha.
-   (css-color-adjust-1 issue 4175, shipped in Chromium and Edge: the
-   user-preferred background-color on every channel except alpha, because a
-   translucent overlay forced opaque would black out the page under it.)
-
-   The case that separates the two readings is the one this file had never
-   painted: an author surface that is not white. Measured on
-   components/article.html at 1280 with the mode active, .cf-prose__note-tag's
-   rule — --border-strong, OPAQUE BLACK, painted as a background because a flex
-   ::after is how a hairline runs out of a label —
-
-     light palette   background-color  #000  ->  rgb(255,255,255)
-     dark  palette   background-color  #000  ->  rgb(0,0,0)
-
-   An opaque black becoming an opaque white is not a declaration surviving.
-
-   AND HALF OF THIS WAS ALREADY WRITTEN ONE FILE OVER, which is the part that
-   should sting. components.css says it twice — above .lp-ev-card__rule, "forced
-   colours discards background-color and maps border colours into its own
-   palette, so a mark made of border survives and a mark made of fill does not",
-   and again above .cf-page-header__rule with the measurement, "background-color
-   forced to rgb(255,255,255) — Canvas, on Canvas". Two files of this system have
-   held opposite accounts of the same property for as long as both have existed,
-   and the one that was right was the one about LINES, so nobody carried it back
-   to the tokens. What is added here is the other half: the alpha is kept, and
-   that is what turns a veil from a wrong colour into no colour.
-
-   It is the colour being replaced and the alpha kept, and the correction matters
-   because everything below turns on it: a tint that survived would be the
-   wrong COLOUR, while a tint repainted in the reader's own surface at the
-   author's alpha is a veil of the backdrop over the backdrop — no colour at
-   all, 1.000:1, in every palette, by construction. See the end of this comment.
-
-   Three things follow, and all three are this file's to fix because all three
-   are the tokens rather than the components.
-
-   THE BLUR IS DEAD WEIGHT. Forced colours drops every gradient on both frosted
-   surfaces, so what the blur composites under is a flat system colour. The
-   Don't list on foundations/materials.html already rules this out in general —
-   no backdrop-filter under an opaque background, the blur cannot be seen and
-   still costs a GPU pass — and this is that case arriving by way of the user's
-   own settings rather than by an author's mistake.
-
-   THE TINT IS THE REAL FAILURE. --surface-glass survives at white 46 % and the
-   hero CTA stays translucent on a page where every other surface has gone flat:
-   the video plays through the primary call to action. Chromium
-   backplates the LABEL, so the text is legible either way — what is wrong is
-   the plate, which asserts a material the mode does not have. Canvas is the
-   answer rather than --surface-glass-solid, and that distinction is the whole
-   reason this is a separate block instead of another line in the one above:
-   grey-100 is an author grey, and in a dark high-contrast theme an author grey
-   is the one thing the reader switched the mode on to stop seeing. The other
-   two fallbacks answer "the browser cannot" and "the reader wants less"; this
-   one answers "the reader has chosen the palette", so it answers in the
-   palette.
-
-   Both selectors are named for the reason the comment above the first fallback
-   gives — a custom property resolves per element, so :root never reaches
-   inside an inverse scope — and here the two blocks are identical rather than
-   merely parallel: Canvas and CanvasText already ARE the theme, whichever
-   theme the reader picked.
-
-   The two lit EDGES cannot be recovered here, because they are painted rather
-   than tinted: an edge drawn as a background-image is gone whatever this file
-   says. They are redrawn as borders — the only paint forced colours keeps —
-   next to the rules that draw them. See .cf-nav::after in components.css and
-   .material-glass-edge in base.css.
-
-   AND IT MISSED A TINT. --surface-glass-thin was left out of this block for as
-   long as the block has existed, while the two above it both cover all three.
-   The tint is not unused: patterns/expertise.html sets --info-card-tint to it,
-   so the pinned stage's lectern is the one glass surface in the system that
-   stayed translucent under forced colours. Measured in Chromium with the mode
-   active at 1280, .cf-info-card--glass computed background-color
-   rgba(255, 255, 255, 0.30) with backdrop-filter already none — so it was worse
-   than the failure the paragraph above describes, not milder: thinner than the
-   button's 46 %, and with the blur switched off the section behind it came
-   through SHARP rather than calmed. What the reader saw was an author grey over
-   Canvas with the page legible through it, which is precisely the thing this
-   block's own argument says the mode exists to stop.
-
-   Why it survived three releases is worth writing down, because it is the same
-   shape as the hole in the inverse blocks: the thin tint is the one tint
-   foundations/materials.html could describe and not DRAW. There was no
-   .material-glass--thin, so no page rendered it, so no screenshot of any
-   fallback ever contained it. There is one now, and check-glass-budget.py's
-   fifth claim closes the general case — every tint neutralised in every block
-   that neutralises the material, for every selector that block names. */
-/* --surface-lifted USED TO BE NEUTRALISED HERE AND ITS LINE LEFT WITH IT.
-   The token is retired — see the note under --surface-sunken in the :root
-   block — and a neutralisation for a token nothing declares is a rule about
-   nothing. The argument it stood on is unchanged and is the paragraph above:
-   background-color is not among the properties forced colours overrides in
-   Chromium, so an author veil declared as one survives the mode intact, and
-   any veil this file grows next needs its line in these two blocks on the day
-   it is written.
-
-   --surface-sunken IS IN THE BLOCK, AND THE THREE COMPONENTS WENT FIRST.
-   This paragraph used to record the token as a defect deliberately left
-   standing: the veil carried through forced colours on .cf-process__note and
-   two blocks in components.css, and Canvas "would not neutralise them, it would
-   dissolve them", because the veil was the only thing making each of them read
-   as a block. The reasoning was sound and the premise was the misreading
-   corrected at the top of this comment. Nothing was holding those blocks
-   together to begin with:
-
-     .cf-process__note   authored rgba(0,0,0,0.06)  ->  used white 6 % over a
-                         white Canvas, black 6 % over a black one. 1.000:1.
-     .cf-prose__note     the same, and its opening rule gone with it — see the
-                         two-palette measurement above.
-
-   So there was nothing to dissolve, and the line here was never the risk. The
-   contours went in first anyway, because that is the order the argument runs
-   in: .cf-process__note and .cf-prose__note take a boundary under
-   `forced-colors: active`, the aside's rule and the process card's divider are
-   redrawn as borders beside them, and only then does this block answer for the
-   surface. What the token line changes is not a pixel — Canvas at 6 % over
-   Canvas already WAS Canvas — but the claim: an author surface asserting a
-   material in the one mode where the reader has chosen the palette. The two
-   blocks above cover all three glass tints; this one now covers every author
-   surface this file declares.
-
-   .cf-prose pre is the control case and it needed nothing: identical veil,
-   already bounded by --border-default, and it comes through the mode with its
-   box intact. .cf-prose code needed nothing either, and for the other reason —
-   an inline span carries Geist Mono, which the mode does not touch, so it
-   keeps a mark without being given a box it never had.
-
-   WHAT IS STILL OPEN, and it is a line rather than a surface: .cf-prose hr and
-   every other rule this system draws as a repeating-linear-gradient computes to
-   `background-image: none` in this mode and is gone outright, not repainted.
-   Two of those were found and fixed above because they are inside panels; the
-   general sweep belongs to whoever owns the line chapter, and the brand's four
-   line types are the reason it is not mechanical — `border-style: dashed` has
-   no period of its own to hold 2-1 or 1-4 to.
-
-   THE TWO LIGHT TOKENS ARE STATED HERE AND CHANGE NOTHING, which is the same
-   kind of line as the surfaces above. The mode already computes every gradient
-   background-image to `none` — that is measured two chapters up, and it is why
-   .cf-nav::after and .material-glass-edge carry border rules in this mode at
-   all. So this declares what the mode does rather than doing it, and the
-   material's own rule — no blur, no material light — reads the same in all
-   three doors instead of holding in two of them by declaration and in the third
-   by the platform. check-glass-solid-edge.py's third claim reads every tier the
-   same way and would otherwise need this one exempted by name. */
 @media (forced-colors: active) {
   :root {
     --glass-blur:          none;
@@ -3552,8 +2993,8 @@
     --surface-glass-veil:  Canvas;
     --surface-glass-solid: Canvas;
     --surface-sunken:      Canvas;
-    --glass-edge:          none;
-    --glass-rim-light:     none;
+
+
   }
   [data-theme="inverse"] {
     --glass-blur:          none;
@@ -3562,7 +3003,7 @@
     --surface-glass-veil:  Canvas;
     --surface-glass-solid: Canvas;
     --surface-sunken:      Canvas;
-    --glass-edge:          none;
-    --glass-rim-light:     none;
+
+
   }
 }

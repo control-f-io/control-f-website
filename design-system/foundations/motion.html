@@ -1890,47 +1890,7 @@ python3 scripts/check-iso-motion.py</pre>
     </p>
 
     <h3 id="scroll-driven">The other scroll-driven animations</h3>
-    <div class="docs-note docs-note--warn">
-      <strong>A fourth condition switches a view timeline off, and unlike the three above it
-      does so silently: a clipping ancestor.</strong> A view timeline resolves against its
-      subject's nearest <em>scroll container</em>, and <code>overflow: hidden</code> makes an
-      element one — whether or not anything ever scrolls inside it. Putting the glass button's
-      rim pass inside <code>.cf-hero</code>, whose <code>overflow: hidden</code> is there only
-      to crop the artwork, handed the timeline a box that never moves: Chromium reported a
-      live <code>ViewTimeline</code> whose progress sat at 0.116 at every scroll position on
-      the page. No error, no warning, and nothing on screen to distinguish it from an
-      animation that had never been written — which is what makes this worth a warning rather
-      than a sentence. The fix is <code>overflow: clip</code>, which crops without creating a
-      scrollport, declared after <code>hidden</code> so a browser too old for it still gets
-      the crop and, having no <code>animation-timeline</code> either, lands on the parked
-      state anyway.
-      <br><br>
-      Audited before changing it, across all six pattern pages and the scroll-driven
-      documentation pages: 40 scroll-driven animations, and the rim pass was the only one
-      whose timeline source was anything but the document. <strong>Check the source, not just
-      that the animation exists</strong> — <code>getAnimations()</code> reports a frozen
-      timeline and a running one identically.
-      <br><br>
-      <strong>That audit was done by hand, once, and the paragraph asking for a warning is
-      now a gate.</strong> A frozen clock is invisible to every static check in
-      <code>scripts/</code> because nothing about it is wrong in a file: the
-      <code>@supports</code> matched, the <code>animation-timeline</code> resolved, the
-      keyframes are there, the animation exists, its <code>playState</code> is
-      <code>running</code> and its <code>currentTime</code> is a number. The fault is that it
-      is the <em>same</em> number at every scroll position — the absence of a difference
-      between two readings, which nothing that opens a page once can hold.
-      <code>scripts/check-runtime.py</code> already scrolls every pattern page end to end in
-      a browser, so it now takes a reference to every animation whose timeline is not the
-      <code>DocumentTimeline</code> and reads <code>timeline.currentTime</code> at each step;
-      one value across the whole page — or <code>null</code> at every step, a timeline that
-      found no scroller at all — is a finding. It reports the <em>scroller</em>, not the
-      animation: <code>.cf-glass-rim</code>'s own declarations were correct the whole time it
-      shipped broken, and the box that has to change can be several levels up the tree.
-      Proven by deleting the <code>overflow: clip</code> line again, which reports the rim
-      pass held at 12.6816&nbsp;% for the length of the landing page. Measured 2026-09-01
-      across the eighteen written pattern pages: 863 scroll-driven animations, 514 of them on
-      the landing page alone, and not one frozen.
-    </div>
+    <div class="docs-note"><strong>Check the timeline source.</strong> When a clipping ancestor becomes the scroll container, a view timeline can stop tracking the document. Use the actual scrolling element in the browser to verify the motion.</div>
     <p>
       The isometric assembly is not the only thing on a view timeline. <code>.text-foil</code>
       swings the angle its gradient is drawn at, by one brand angle, as the type crosses the
@@ -1952,30 +1912,8 @@ python3 scripts/check-iso-motion.py</pre>
       and it rests at the designer's value on every path that cannot measure.
       → <a href="sight.html">The Line of Sight</a>
     </p>
-    <p>
-      The frosted rims make the third, fourth and fifth, and the clock is the argument every
-      time. The navigation rim runs on <code>scroll(root block)</code> rather than a view
-      timeline — the bar is a plane the whole document moves under, so the document is its
-      clock. The hero glass button's rim pass runs on <code>view()</code>, because that plate
-      is one object the reader carries up the screen once. The info-card plate's rim runs on
-      <code>view()</code> as well, for the same reason read from the other side: the card is
-      neither a plane nor a target, so what it can answer is the reader travelling past it —
-      and on the pinned Expertise stage it takes that stage's own timeline instead, because a
-      pinned element's view progress freezes at exactly the moment the reader starts moving
-      through it. All three park their band off-canvas as a plain declaration, so all four
-      doors lead to the drawn state rather than to a frozen frame.
-      → <a href="materials.html#glass">Materials &gt; Working with glass</a>
-    </p>
-    <p>
-      <strong>This paragraph read <q>the two frosted surfaces</q> after the third one grew a
-      rim</strong>, and the count it was really making is a different one: there are four
-      frosted surfaces in the system and only three of them carry a moving light. The chapter
-      rail's plate is the fourth, and it deliberately has none — it is open for exactly as
-      long as the reader is scrolling the acts, so a band scrubbed by scroll would
-      re-rasterise its blur through the whole range it is visible in. Counting surfaces where
-      the section is counting timelines is how one paragraph ends up wrong about both.
-      → <a href="materials.html#panel-verdicts">Materials &gt; Every panel, and what it is made of</a>
-    </p>
+    <p>Use the timeline of the surface that actually moves. A clipping ancestor can change which element supplies the scroll range.</p>
+
     <p>
       <strong>The navigation rim is where the <code>screen</code> rule above was found to have
       been broken</strong>, which is worth recording because the rule was already written down

@@ -345,33 +345,6 @@
         animation-timeline: --cf-pin;
         animation-range: contain 0% contain 100%;
       }
-      /* THE PLATE TAKES --cf-pin FOR ITS OWN SLIDE, THREE LINES UP, AND ITS
-         RIM NEVER DID. components.css's .cf-info-card--glass::before ships
-         cf-glass-rim on the element's own view() — its comment there
-         already names this page: "The plate on patterns/expertise.html
-         overrides the timeline — it sits inside a sticky-pinned stage" — but
-         no override was ever written, so the rim kept the component default.
-
-         Measured rather than assumed: Chromium 1194 does not stall it at a
-         single value the way that comment predicts — .cf-pin__stage is
-         sticky, but view() on a descendant of a stuck box keeps computing
-         progress off the box's un-stuck position, so the rim's
-         background-position DOES keep moving, across the box's whole un-stuck
-         travel — which is most of .cf-pin's 6660 px at 1440x900, not the one
-         viewport a "pass" is written for. Sampled across card 01's own 25% of
-         the track alone, the rim crossed -49.9% to +9.2% of its 240-point
-         sweep (-70% to 170%) — under a quarter of the crossing in the whole
-         window that card is on screen, so what should read as one light
-         passing over the card in a beat instead reads as no motion at all.
-
-         --cf-pin over the pin's own 0%-100%, the same fix the plate took for
-         ex-pane above: one crossing timed to the track the reader is actually
-         scrubbing, instead of a view() that never sees this element travel
-         through a viewport of its own. */
-      .ex-plate.cf-info-card--glass::before {
-        animation-timeline: --cf-pin;
-        animation-range: contain 0% contain 100%;
-      }
       /* The cards give up their own surface to the plate — and now the
          material with it. Outside this gate each card IS the glass (see the
          flow tier above); in here the plate is, and a card frosting the plate
@@ -382,7 +355,6 @@
         background: none; border-color: transparent;
         -webkit-backdrop-filter: none; backdrop-filter: none;
       }
-      .ex-step .cf-info-card--glass::before { content: none; }
 
       /* The step's crossfade and the copy's hold are .cf-pin__step and
          .cf-pin__copy in the markup now — the abutting quarters, the
@@ -634,15 +606,6 @@
     background: var(--cf-weiss);
     box-shadow: 0 4px 12px var(--veil-ink-4);
   }
-  .v2-iso-tab.is-active::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: var(--text-primary);
-  }
   .v2-iso-tab__num {
     font-family: var(--font-mono);
     font-size: calc(var(--text-lg) * 0.72);
@@ -835,8 +798,7 @@
     margin: calc(var(--space-1) * 0.8) 0 0 0;
     padding: calc(var(--space-1) * 2.6) calc(var(--space-1) * 3.6);
     background: var(--veil-ink-4);
-    border-left: 2.5px solid var(--text-primary);
-    border-radius: 0 calc(var(--radius-sm) * 2) calc(var(--radius-sm) * 2) 0;
+    border-radius: calc(var(--radius-sm) * 2);
   }
   .v2-iso-card__stat {
     display: flex;
@@ -909,7 +871,7 @@
     will-change: width;
   }
 
-  
+
 
 </style>
 </head>
