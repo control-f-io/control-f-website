@@ -128,6 +128,8 @@ async function sendViaResend(env, { from, to, replyTo, subject, text, attachment
     const detail = await res.text().catch(() => "");
     throw new Error(`Resend ${res.status}: ${detail.slice(0, 500)}`);
   }
+  const receipt = await res.json().catch(() => null);
+  return receipt?.id || null;
 }
 /* ------------------------------------------------------------------------ */
 
@@ -284,4 +286,24 @@ export async function sendPortalLogin(env, { email, kind, token }) {
     from: env.CONTACT_FROM, to: email, subject: "Control-F · " + title,
     text: title + "\n\n" + link + "\n\nDer Link ist einmalig und zehn Minuten gültig. Falls Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail.\n\nControl-F GmbH"
   });
+}
+
+
+// The named Worker binding can inspect recent envelope metadata for one portal
+// recipient. Message bodies, tokens, unrelated mail and provider keys stay private.
+export async function portalMailStatus(env, email) {
+  if (typeof email !== "string" || email.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) throw new Error("Invalid recipient");
+  const response = await fetch(RESEND_ENDPOINT + "?limit=100", {
+    headers: {authorization: "Bearer " + env.RESEND_API_KEY}, redirect: "manual"
+  });
+  if (!response.ok) return {available:false, reason: response.status === 401 || response.status === 403 ? "sending-key-only" : "provider-unavailable"};
+  const data = await response.json();
+  const recent = Date.now()-24*3600000;
+  const subjects = new Set(["Control-F · Im Kundenportal anmelden","Control-F · Passwort für das Kundenportal festlegen"]);
+  const events = data.data.filter(item => subjects.has(item.subject) &&
+    item.to?.length === 1 && item.to[0].toLowerCase() === email.toLowerCase() &&
+    Date.parse(item.created_at) >= recent).slice(0,5).map(item=>({
+      at: item.created_at, status: item.last_event, id: item.id
+    }));
+  return {available:true, events};
 }
