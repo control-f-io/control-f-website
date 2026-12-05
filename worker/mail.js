@@ -266,3 +266,22 @@ export async function sendApplication(values, files, env, source) {
     attachments,
   });
 }
+
+
+// Called only by the portal's Cloudflare service binding. The destination link,
+// sender and message template are fixed here so the binding cannot relay arbitrary mail.
+export async function sendPortalLogin(env, { email, kind, token }) {
+  if (typeof email !== "string" || email.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)
+      || !["magic", "reset"].includes(kind) || typeof token !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) {
+    throw new Error("Invalid portal email request");
+  }
+  if (!(await env.CONTACT_RATE_LIMIT.limit({ key: "portal-mail:" + email.toLowerCase() })).success) {
+    throw new Error("Portal email rate limit");
+  }
+  const link = "https://control-f-customer-portal.rapid-silence-2113.workers.dev/#" + kind + "=" + token;
+  const title = kind === "magic" ? "Im Kundenportal anmelden" : "Passwort für das Kundenportal festlegen";
+  return sendViaResend(env, {
+    from: env.CONTACT_FROM, to: email, subject: "Control-F · " + title,
+    text: title + "\n\n" + link + "\n\nDer Link ist einmalig und zehn Minuten gültig. Falls Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail.\n\nControl-F GmbH"
+  });
+}
