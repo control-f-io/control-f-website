@@ -6,41 +6,64 @@ const pageWash = "linear-gradient(180deg,#CFCFD2 0%,#E1E4E7 43.90%,#F3F8F7 82.93
 const foil = "linear-gradient(116.57deg,#FFFFFF 0%,#C5EBE2 17.07%,#B9E3EB 36.59%,#B8D7F1 56.10%,#B8CCF3 78.05%,#BEBFF0 100%)";
 
 const messages = {
-  magic: {
-    title: "Im Kundenportal anmelden",
-    subject: "Im Kundenportal anmelden",
-    preview: "Ihr Anmeldelink ist einmalig und 10 Minuten gültig.",
-    intro: "Über diesen Link melden Sie sich direkt in Ihrem Kundenportal an.",
-    action: "Jetzt anmelden",
+  de: {
+    portal: "Kundenportal",
+    validity: "Der Link ist einmalig und 10 Minuten gültig.",
+    unsolicited: "Falls Sie diese E-Mail nicht angefordert haben, können Sie sie ignorieren.",
+    magic: {
+      title: "Im Kundenportal anmelden",
+      subject: "Im Kundenportal anmelden",
+      preview: "Ihr Anmeldelink ist einmalig und 10 Minuten gültig.",
+      intro: "Über diesen Link melden Sie sich direkt in Ihrem Kundenportal an.",
+      action: "Jetzt anmelden",
+    },
+    reset: {
+      title: "Passwort festlegen",
+      subject: "Passwort fürs Kundenportal festlegen",
+      preview: "Legen Sie Ihr Passwort fest oder setzen Sie es zurück. Der Link ist 10 Minuten gültig.",
+      intro: "Mit diesem Link können Sie Ihr Passwort festlegen oder zurücksetzen.",
+      action: "Passwort festlegen",
+    },
   },
-  reset: {
-    title: "Passwort festlegen",
-    subject: "Passwort fürs Kundenportal festlegen",
-    preview: "Legen Sie Ihr Passwort fest oder setzen Sie es zurück. Der Link ist 10 Minuten gültig.",
-    intro: "Mit diesem Link können Sie Ihr Passwort festlegen oder zurücksetzen.",
-    action: "Passwort festlegen",
+  en: {
+    portal: "Customer portal",
+    validity: "This link can be used once and expires in 10 minutes.",
+    unsolicited: "If you didn’t request this email, you can ignore it.",
+    magic: {
+      title: "Sign in to your customer portal",
+      subject: "Sign in to your customer portal",
+      preview: "Your sign-in link expires in 10 minutes.",
+      intro: "Use this link to sign in to your Control-F customer portal.",
+      action: "Sign in",
+    },
+    reset: {
+      title: "Set your password",
+      subject: "Set your customer portal password",
+      preview: "Set or reset your password. This link expires in 10 minutes.",
+      intro: "Use this link to set or reset your Control-F customer portal password.",
+      action: "Set password",
+    },
   },
 };
 
 // Delivery status also includes recent messages sent before the subject update.
 export const portalSubjects = new Set([
-  ...Object.values(messages).map(({ subject }) => subject),
+  ...Object.values(messages).flatMap(({ magic, reset }) => [magic.subject, reset.subject]),
   "Control-F · Im Kundenportal anmelden",
   "Control-F · Passwort für das Kundenportal festlegen",
 ]);
 
 // The caller validates the token and kind before using them in the URL.
-export function portalEmail(kind, token, hasLogo) {
-  const { title, subject, preview, intro, action } = messages[kind];
-  const link = `${portalOrigin}/#${kind}=${token}`;
-  const validity = "Der Link ist einmalig und 10 Minuten gültig.";
-  const unsolicited = "Falls Sie diese E-Mail nicht angefordert haben, können Sie sie ignorieren.";
+export function portalEmail(kind, token, hasLogo, language = "de") {
+  const { portal, validity, unsolicited, [kind]: message } = messages[language];
+  const { title, subject, preview, intro, action } = message;
+  const link = `${portalOrigin}/?lang=${language}#${kind}=${token}`;
   const brand = hasLogo
     ? `<img src="cid:${portalLogoId}" alt="Control-F" width="132" style="display:block;width:132px;max-width:100%;height:auto;border:0;color:#FFFFFF;font-size:20px;font-weight:bold;">`
     : `<span style="color:#FFFFFF;font-size:20px;font-weight:bold;">Control-F</span>`;
   const text = [title, intro, `${action}\n${link}`, validity, unsolicited, "Control-F GmbH"].join("\n\n");
   const html = `<!doctype html>
-<html lang="de">
+<html lang="${language}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -68,7 +91,7 @@ export function portalEmail(kind, token, hasLogo) {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
             <tr>
               <td valign="middle">${brand}</td>
-              <td align="right" valign="middle" style="color:#FFFFFF;font:12px/1.4 'Geist Mono','Courier New',monospace;">Kundenportal</td>
+              <td align="right" valign="middle" style="color:#FFFFFF;font:12px/1.4 'Geist Mono','Courier New',monospace;">${portal}</td>
             </tr>
           </table>
         </td></tr>
