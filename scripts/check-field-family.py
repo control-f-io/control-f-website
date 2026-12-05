@@ -86,9 +86,9 @@ RULES = {
     },
     "invalid": {
         "anchor": r"\.cf-field--invalid",
-        "signature": "border-bottom-color: var(--feedback-error)",
+        "signature": "background-color: var(--surface-sunken)",
         "expect": set(CONTROLS),
-        "why": "the line goes to --feedback-error on every control alike",
+        "why": "the invalid field uses a full-surface tint on every control",
     },
 }
 

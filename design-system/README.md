@@ -1,5 +1,9 @@
 # Control-F Design System
 
+## Never use edge highlights
+
+This applies to every Control-F screen, component, theme and interaction state. A coloured stripe down a card, a glowing corner, a gradient border or a light travelling around a button all break this rule. Use a label, an icon, a change in type weight or a fill across the whole surface. Keep keyboard focus visible and use uniform neutral borders where controls or adjacent regions need a boundary. The same rule applies to desktop apps, phone layouts, the public website and design-system examples.
+
 The implementation of the 2026 brand for the web. Hand-written HTML + CSS, no
 dependencies — but not "no build step" any more, which this line used to claim:
 the pages under `patterns/` are the source the shipped website is generated from,
@@ -486,7 +490,7 @@ recompute by eye, and both are checked now, in the three shipping stylesheets:
 | | |
 |---|---|
 | **the arc** | Every leg that *turns* carries one waypoint at its own OKLCh midpoint. A waypoint is recognised by **being** that midpoint rather than by appearing on a list, so `#B9E3EB`, `#B8CCF3`, `#33494E` and `#273650` are re-derived on every run — the same standing `#DBFC60` has. A leg that turns and carries nothing is a chord and fails. |
-| **the path** | A ramp carrying a **lime** leg exists somewhere with `in oklab`. lime → Glas is ΔEok 0.0443 between the two paths where every other leg in the family is under 0.0015, which is why `--glass-edge` and `--sheen-panel` are left in sRGB by name and the lime legs are not. |
+| **the path** | A ramp carrying a **lime** leg exists somewhere with `in oklab`. lime → Glas is ΔEok 0.0443 between the two paths where every other leg in the family is under 0.0015, which is why the full-surface `--sheen-panel` stays in sRGB. |
 
 What the arc does *not* govern is where the second rule gets its scope. A leg touching lime,
 CF-Grau or Weiss is a **falloff** — light's source and what it falls away to — and oklab's
@@ -495,15 +499,8 @@ The premise is not just "chromatic at both ends": lime at C 0.2201 against Glas 
 a radial move, and the polar path through it bows out to `#A8FFB6`, a green in no palette at
 three times the chroma of the stop it is travelling to.
 
-**The arc used to stop at the first translucent stop, and that exemption hid a defect the size
-of the one the arc exists to fix.** `--glass-edge` — the lit rim of every glass sheet, drawn the
-full width of the navigation bar and across the hero button's plate — runs Glas into Sky at 0.42
-and 0.28 alpha: chromatic at both ends, 64.6° of hue, no waypoint. The gate let it through on the
-grounds that *what a translucent stop renders as depends on what is behind it*, which is true of
-the colour and false of the **path**. A gradient interpolates premultiplied, so over any fixed
-backdrop the pixel is `lerp(C₁a₁, C₂a₂) + bg(1 − lerp(a₁, a₂))` — affine in *t*, a straight line
-between the two composited ends on every surface it is ever drawn over. The chord is a fact about
-the stop pair; only its size moves with the backdrop, never its sign. Chroma at the midpoint sags
+Translucent ramps follow the same colour interpolation rules as opaque ramps.
+
 **16.9 %** over CF-Grau, 20.1 % over Weiss and 22.4 % over Schwarz in the inverse theme, against
 the 16.0 % the foil's own Glas → Sky leg was corrected for. Both variants of the edge carry their
 waypoint now, computed the way CSS Color 4 interpolates a polar space — rectangular components
@@ -532,8 +529,7 @@ palette.
 
 The second rule had already been broken. `.cf-btn--glass` drew Glas into lime on the sRGB path
 with no `@supports` branch — the only lime ramp in the system's CSS never put on the family's
-path, at ΔEok 0.03866 composited over CF-Grau, seventy-nine times the divergence of the
-`--glass-edge` layer directly above it that the family deliberately declines to correct. Its
+path, at ΔEok 0.03866 composited over CF-Grau, as measured against its oklab interpolation. Its
 stops are a custom property now and only the path changes.
 
 **Each of the gate's two rules had only ever seen half the tree, and it is the same gap read
@@ -693,8 +689,7 @@ translucent in that mode, measured at `rgba(255, 255, 255, 0.30)` with the blur 
 off, in every selector it names, excusing only a token the block reads as its own answer —
 `--surface-glass-solid` is two blocks' answer and cannot be redefined in terms of itself.
 The family is a name shape rather than a roster, so a fourth tint is in scope the moment it
-is declared. The lit edge is deliberately outside it: an edge is a contour, not a
-translucency, and forced colours recovers it as a border next to the rule that draws it.
+is declared. UI surfaces have no decorative edge lighting.
 
 **It survived because the tint was the one tint nothing drew.** `--surface-glass-thin` was
 declared, documented and reached for by `patterns/expertise.html`, and no page rendered it —
@@ -734,25 +729,7 @@ hand-kept, for the reason nothing in a stylesheet tells a card from any other bo
 and a class whose *name* says card and is not on it fails, so the next card cannot arrive
 uncovered. → `foundations/materials.html#card-fill`
 
-**The lit rim is one geometry, and it was written out eight times.** Three glass surfaces
-carry a specular that crosses their rim — the navigation sheet, the hero button, the
-info-card plate — and the token comment on `--glass-rim-light` already said what they share:
-*the same band, the same parking positions; only the container and the clock differ*. Each of
-them stated that band and those positions for itself anyway, and then again inside a pair of
-keyframes under a name of its own. Eight copies of three numbers, on three surfaces that are
-never on screen at the same time, so a hand edit to one of them would have rendered perfectly
-and been invisible to every reader and every check. The geometry is `--glass-rim-band`,
-`--glass-rim-park` and `--glass-rim-cross` now, and the crossing is one
-`@keyframes cf-glass-rim` all three name; the timeline stays local, because that is the half
-that genuinely differs. **The two endpoints are re-derived rather than compared.** A
-background layer positioned at `P` is offset by `P × (container − image)`, so a band `b` wide
-clears the left edge only at or below `−b/(1−b)` and the right edge only at or above
-`1/(1−b)` — at 40 % that is −66.7 % and +166.7 %. Widen the band without moving them and a
-sliver of the specular is parked *on* the rim at rest, which is not a stray frame: the parked
-position is what all four fallback doors fall back to, so it is the drawing itself. The check
-fails a band that no longer clears its own box, a rim rule that writes any of the three as a
-literal, and a second set of keyframes moving a rim — even one whose values are identical
-today, which is exactly what the three that existed were.
+**Glass surfaces use a uniform neutral boundary.** The edge-highlight check covers the site and design-system examples.
 
 **And the chapter's other table is now held to two derived sets, not one.** *Every panel, and
 what it is made of* is the verdict column — for each panel: what is behind it, what it is made
