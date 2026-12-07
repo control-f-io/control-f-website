@@ -31,7 +31,7 @@ scripts/og_meta.py emits for that page: same fields, same order, same origin,
 same locale pair for the edition, og:title and og:description equal to the
 page's own <title> and description, and og:url and the canonical link naming
 the page's SHIPPED address on the canonical host — og_meta.address() asks
-build-site.py, so /blog/<slug>.html and not beitrag-<slug>.html. Thirteen pattern pages carry the block as
+build-site.py, so /blog/<slug>.html and not beitrag-<slug>.html. Fourteen pattern pages carry the block as
 authored markup and three generators write it for everything else; this is what
 holds those two to each other.
 

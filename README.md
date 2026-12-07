@@ -210,6 +210,36 @@ Needs `RESEND_API_KEY` in `.dev.vars` (gitignored). `scripts/check-form-contract
 holds the form and the Worker to each other — field names, ids, topics, the honeypot,
 the summary's anchor, two error strings and both routes.
 
+## A page for one audience
+
+`waermenetz-check.html` is the first page written for a single audience and reached from
+outside the site: it is the address on a one-pager and in mails to district-heating
+operators, served at `/waermenetz-check`. It ships, is indexable and is in the sitemap like
+any other page, and it is deliberately **not in the navigation** — a visitor browsing the
+site is not who it is written for. So `scripts/check-reachability.py` does not walk to it:
+the page is named in `CAMPAIGN` there, with the address it is given out under. Use the
+ASCII name for such an address; a path with an umlaut would need a redirect, and
+`stage-site.py` turns a non-ASCII source into `<ASCII prefix>*` on the Worker, which for
+`/wärmenetz-check` would be `/w*` and would shadow `/webinar-danke`.
+
+What a page like it needs besides its markup, all of it enforced by the checks:
+
+- a row in `SHIP` in `build-site.py`, and a seed in `PAGE_SEED` in `build-og-plates.py`
+  (an indexable page carries a share card, and the two counts of plates in
+  `foundations/share.html` and `scripts/README.md` follow);
+- an entry in `design-system/i18n/en.json` for every sentence, or the build fails — the
+  English edition is generated whether or not anyone will read it;
+- a card in `design-system/index.html`, a line in the glass census
+  (`check-glass-budget.py --fix` writes it), and a row in the target-size table of
+  `foundations/mobile.html` that is **measured, not typed** — `check-mobile-coverage.py`
+  says why.
+
+The download is `design-system/assets/downloads/zaehlerdaten-audit-onepager.pdf`, a copy of
+the one-pager rendered in the brain workspace (`vertrieb/positionierung/`). Nothing syncs
+it: replacing the file replaces the download, and the file name is the address anyone has
+been given. The booking link is the managing partner's meetergo page; it is a plain link
+and loads nothing from meetergo until it is followed.
+
 ## Deployment
 
 Every merge to `main` publishes the website to GitHub Pages via
@@ -254,7 +284,7 @@ away.
 **Everything on the site that names its own address reads `SITE_ORIGIN` in
 `wrangler.toml`**: `og:image`, `og:url` and the canonical link on every card page, the
 sitemap, and the stubs that answer the old Wix addresses. The code side of the move is
-therefore that line, plus the thirteen authored pattern pages that spell the address out
+therefore that line, plus the fourteen authored pattern pages that spell the address out
 in their own `<head>` — `scripts/check-open-graph.py` fails if one of them is missed —
 and that is the whole of the cutover pull request,
 [#664](https://github.com/control-f-io/control-f-website/pull/664).
@@ -309,7 +339,7 @@ The day, in this order:
    workflow needs no change: with a custom Actions workflow the `CNAME` file is
    ignored and the setting is the whole configuration.
 3. **Merge the cutover pull request**, [#664](https://github.com/control-f-io/control-f-website/pull/664)
-   — `SITE_ORIGIN = "https://www.control-f.io"` and the thirteen authored pages that
+   — `SITE_ORIGIN = "https://www.control-f.io"` and the fourteen authored pages that
    carry it. Wait for `deploy.yml`; the site now names its own domain everywhere.
 4. **HTTPS.** GitHub requests the certificate once DNS resolves; it can take up to a
    day. When Settings → Pages offers *Enforce HTTPS*, turn it on (the repository setting

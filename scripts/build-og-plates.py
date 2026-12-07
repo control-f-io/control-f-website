@@ -98,6 +98,7 @@ PAGE_SEED = {
     "bewerbung":       "bewerbung",
     "datenschutz":     "datenschutz",
     "impressum":       "impressum",
+    "waermenetz-check": "waermenetz-check",
 }
 
 # One plate per distinct mark, in the order above.
