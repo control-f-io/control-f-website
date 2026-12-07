@@ -207,7 +207,7 @@ python3 scripts/build-search-index.py
 | 4 | `build-articles.py` | `beitrag-<slug>.html` (18 today) in **both** editions | 10 `article:` regions of `blog-artikel.html` and `en/blog-artikel.html`, including optional webinar registration from `content/webinar.json` |
 | 5 | `build-stellen.py` | `stelle-<slug>.html` (4 today) in **both** editions | 10 `stelle:` regions of `karriere-stelle.html` and `en/karriere-stelle.html` |
 | 6 | `build-site.py` | the 86 shipped pages — 43 German, 43 English. 18 per edition at the root, the other 25 under `blog/`, `stellen/` and `news/thema/` | nothing; four textual edits and no template |
-| 7 | `build-og-plates.py` | `assets/og/<route>.png` — one 1200 × 630 share plate per route, 12 today, drawn from the route's own signet | nothing; it renders rasters with `scripts/og-plate/` |
+| 7 | `build-og-plates.py` | `assets/og/<route>.png` — one 1200 × 630 share plate per route, 13 today, drawn from the route's own signet | nothing; it renders rasters with `scripts/og-plate/` |
 | 8 | `build-app-icons.py` | `assets/icon/cf-app-icon-{180,192,512}.png` and `site.webmanifest` — the manual's App-Icon frame, rendered from the signet and the light family's ramp with the same stdlib rasteriser | nothing; the manifest's two colours are read out of `tokens.css` on every run |
 | 9 | `build-search-index.py` | `assets/search/index-de.json` and `index-en.json` — 186 records per edition, one per page and one per `<h2>` under its `<main>` | nothing; it reads the shipped pages and writes beside the assets |
 
@@ -466,7 +466,7 @@ their two comments — and `build-news.py`, `build-articles.py` and
 above is of *behaviour*, where five near-identical functions are five legitimate
 answers to slightly different questions. This is duplication of a *string*: four
 copies of one markup block is four places to forget a field, and the check that
-holds the thirteen authored copies to the generated ones has to compare against
+holds the fourteen authored copies to the generated ones has to compare against
 something. Read it as precedent for `cflib` rather than as an argument against
 it.
 

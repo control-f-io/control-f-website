@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#CFCFD2">
+<title>Control-F: Sie wissen, welche Station Ihren Rücklauf hochzieht</title>
+<meta name="description" content="Aus Ihren Zählerdaten sehen Sie, welche Übergabestation den Rücklauf Ihres Wärmenetzes hochzieht. Audit zum Festpreis: 999 Euro je Wärmenetz.">
+<!-- Open Graph — the share plate for this route. → foundations/share.html,
+     and landing-page.html for why each of these lines is here. -->
+<link rel="canonical" href="https://www.control-f.io/waermenetz-check.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Control-F">
+<meta property="og:url" content="https://www.control-f.io/waermenetz-check.html">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="Control-F: Sie wissen, welche Station Ihren Rücklauf hochzieht">
+<meta property="og:description" content="Aus Ihren Zählerdaten sehen Sie, welche Übergabestation den Rücklauf Ihres Wärmenetzes hochzieht. Audit zum Festpreis: 999 Euro je Wärmenetz.">
+<meta property="og:image" content="https://www.control-f.io/design-system/assets/og/waermenetz-check.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Control-F: das Signet dieser Seite — ein isometrisches Objekt aus neun Feldern, eine Fläche im Lime-Verlauf.">
+<!-- X falls back to Open Graph for every field but this one, which is why it is
+     the only twitter:* tag here. Without it a large embed degrades to an
+     80 x 80 thumbnail on Discord and to the small card on X. -->
+<meta name="twitter:card" content="summary_large_image">
+<!-- Both editions, each naming itself as well as the other, because a
+     crawler treats an alternate set as complete only when every member of
+     it says so. The English page is generated — scripts/build-i18n.py —
+     and these two lines are what it flips to point the other way. -->
+<link rel="alternate" hreflang="de" href="waermenetz-check.html">
+<link rel="alternate" hreflang="en" href="en/waermenetz-check.html">
+<link rel="icon" href="../assets/img/logo/cf-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon/cf-app-icon-180.png">
+<link rel="manifest" href="../assets/icon/site.webmanifest">
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<!-- Preview only: styles the .ds-back link into the documentation. Never
+     ships — in production the .ds-back nav is removed and this link with it. -->
+<link rel="stylesheet" href="../assets/css/preview.css">
+<!-- In the head and before the body, because it writes the attribute that folds
+     the nav. Moved to the end of the body it still works and the panel flashes
+     open on every load below 780 px — see the file's own header. -->
+<script src="../assets/js/cf-nav.js"></script>
+<style>
+  /* THE SCHEMA, the only thing on this page the component set does not draw.
+     Eighteen transfer stations, one outside the band of what similar buildings
+     do. No values, on purpose: it says what the audit looks for, not what it
+     found. Contour before fill, every length a token or a share of the plot,
+     and the one lit bar carries the light family's own ramp (.material-rake).
+
+     The numbers on the elements are shares of the plot: --v is a bar's height,
+     --lo and --hi are the band's two edges, --n is how many bars stand to the
+     left of a note's leader. They are per-instance data, which is the one thing
+     an inline style may carry here. */
+  .wc-schema {
+    margin: 0;
+    --wc-count: 18;
+    /* The air between two bars. A share of the plot, floored at a token: a rem
+       margin on each bar doubled with the reader's text size and at 200 % took
+       the bars down to their own contours. */
+    --wc-gap: clamp(var(--space-1), 0.8%, var(--space-3));
+  }
+
+  .wc-schema__plot {
+    position: relative;
+    height: 14rem;
+    /* The numerals hang below the baseline; this is the room they take. */
+    margin-bottom: var(--space-8);
+    /* Sideways only: at a large text size the last numeral is wider than its
+       bar and would stand past the plate, and so past the document. */
+    overflow-x: clip;
+  }
+
+  .wc-schema__band {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(var(--lo) * 100%);
+    height: calc((var(--hi) - var(--lo)) * 100%);
+    background: var(--glas-500);
+  }
+  .wc-schema__band > .rule { position: absolute; inset-inline: 0; }
+  .wc-schema__band > .rule:first-child { top: 0; }
+  .wc-schema__band > .rule:last-child { bottom: 0; }
+
+  .wc-schema__bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--wc-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: var(--stroke-1) solid var(--border-strong);
+  }
+  .wc-schema__bar {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: calc(var(--v) * 100%);
+    border: var(--stroke-1) solid var(--border-strong);
+    border-bottom: 0;
+  }
+  /* The ramp runs head to foot: lime at the top of the bar, Glas at the near
+     rake, CF-Grau at the foot. .material-rake draws it, this turns it. */
+  .wc-schema__bar--hit { --rake-angle: 180deg; }
+
+  /* The count is one word and the label is long. .cf-section-header lets both
+     shrink to nothing, so on a phone the word broke in two. Keep it whole and
+     let the label take the second line. */
+  .wc-head .cf-section-header__count { flex: none; }
+
+  .wc-schema__no {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    left: 50%;
+    translate: -50% 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+
+  /* A tag names one part of the schema, and its hairline is an element of its own:
+     a leader is a line that arrives at a thing, not the edge of a box of text. The
+     hit's runs out of the top of its bar to the edge of the plot with the text hung
+     under it; the band's is a short stem that stands on the band's upper edge under
+     its text. Neither is a bar beside text. */
+  .wc-schema__tag {
+    position: absolute;
+    margin: 0;
+  }
+  .wc-schema__text { margin: 0; }
+  .wc-schema__text > span { display: block; }
+  .wc-schema__tag > .rule,
+  .wc-schema__stem { display: block; }
+  .wc-schema__stem {
+    width: var(--stroke-1);
+    height: var(--space-3);
+    background: var(--border-strong);
+  }
+  .wc-schema__tag--hit {
+    /* The right edge of bar n: n of the count, less the gaps that stand to its right. */
+    inset-inline: calc(var(--n) / var(--wc-count) * 100% - (var(--wc-count) - var(--n)) / var(--wc-count) * var(--wc-gap)) 0;
+    top: calc((1 - var(--v)) * 100%);
+  }
+  .wc-schema__tag--hit .wc-schema__text {
+    padding-block-start: var(--space-2);
+    padding-inline-start: var(--space-3);
+  }
+  .wc-schema__tag--band {
+    inset-inline-start: 0;
+    bottom: calc(var(--hi) * 100%);
+    max-width: calc(var(--n) / var(--wc-count) * 100% - var(--space-4));
+  }
+  .wc-schema__tag--band .wc-schema__text { padding-block-end: var(--space-2); }
+</style>
+</head>
+<body class="page-wash">
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+<!-- Consent — first thing after the skip link, so it is first in reading and
+     tab order. `hidden` until cf-consent.js decides; with JS off it never
+     appears and no non-essential script is ever activated. -->
+<section class="cf-consent" data-cf-consent-banner hidden
+         role="dialog" aria-labelledby="cf-consent-title">
+  <div class="container cf-consent__inner">
+    <div>
+      <h2 class="cf-consent__title" id="cf-consent-title" tabindex="-1" data-cf-consent-title>Datenschutz-Einstellungen</h2>
+      <p class="cf-consent__body">
+        Notwendige Cookies brauchen wir, damit die Seite funktioniert. Statistik und Marketing
+        nur, wenn Sie zustimmen — Sie können das jederzeit im Footer ändern.
+        <a href="datenschutz.html">Datenschutzerklärung</a> · <a href="impressum.html">Impressum</a>
+      </p>
+    </div>
+    <div class="cf-consent__actions">
+      <button type="button" class="cf-btn cf-btn--outline" data-cf-consent-action="reject">Nur notwendige</button>
+      <button type="button" class="cf-btn cf-btn--outline" data-cf-consent-action="accept">Alle akzeptieren</button>
+      <button type="button" class="cf-btn cf-btn--ghost" data-cf-consent-action="open">Einstellungen</button>
+    </div>
+  </div>
+</section>
+
+<dialog class="cf-consent__dialog" data-cf-consent-dialog aria-labelledby="cf-consent-settings-title">
+  <div class="cf-consent__dialog-inner">
+    <h2 class="cf-consent__dialog-title" id="cf-consent-settings-title">Ihre Einstellungen</h2>
+    <p class="cf-consent__body">
+      Sie entscheiden pro Kategorie. Notwendige Cookies lassen sich nicht abwählen, weil ohne
+      sie nichts funktioniert.
+      <a href="datenschutz.html#cookies">Alle Einträge im Detail</a>
+    </p>
+
+    <div class="cf-consent__group">
+      <div class="cf-consent__row">
+        <label class="cf-check">
+          <input class="cf-check__box" type="checkbox" checked disabled>
+          <span class="cf-check__label"><strong>Notwendig</strong>Sitzung, Sprachwahl und die Speicherung dieser Entscheidung.</span>
+        </label>
+        <p class="cf-consent__meta">Immer aktiv · 1 Eintrag · 12 Monate</p>
+      </div>
+      <div class="cf-consent__row">
+        <label class="cf-check">
+          <input class="cf-check__box" type="checkbox" data-cf-consent-category="statistik">
+          <span class="cf-check__label"><strong>Statistik</strong>Anonyme Reichweitenmessung, damit wir sehen, welche Inhalte gelesen werden.</span>
+        </label>
+        <p class="cf-consent__meta">Optional · 2 Einträge · max. 13 Monate</p>
+      </div>
+      <div class="cf-consent__row">
+        <label class="cf-check">
+          <input class="cf-check__box" type="checkbox" data-cf-consent-category="marketing">
+          <span class="cf-check__label"><strong>Marketing</strong>Messung von Kampagnen und Einbindung externer Medien.</span>
+        </label>
+        <p class="cf-consent__meta">Optional · 3 Einträge · max. 12 Monate</p>
+      </div>
+    </div>
+
+    <div class="cf-consent__actions">
+      <button type="button" class="cf-btn cf-btn--outline" data-cf-consent-action="reject">Nur notwendige</button>
+      <button type="button" class="cf-btn cf-btn--outline" data-cf-consent-action="accept">Alle akzeptieren</button>
+      <button type="button" class="cf-btn cf-btn--ghost" data-cf-consent-action="save">Auswahl speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<svg class="cf-sprite" aria-hidden="true">
+  <symbol id="cf-arrow" viewBox="0 0 600 480"><g transform="translate(600,0) scale(-1,1)">
+    <path d="M425.367 332.683C423.155 331.578 423.155 328.422 425.367 327.317L594.633 242.683C596.845 241.578 596.845 238.422 594.633 237.317L483.578 181.789C481.325 180.663 478.675 180.663 476.422 181.789L185.367 327.317C183.155 328.422 183.155 331.578 185.367 332.683L476.422 478.211C478.675 479.337 481.325 479.337 483.578 478.211L594.633 422.683C596.845 421.578 596.845 418.422 594.633 417.317L425.367 332.683Z"/>
+    <path d="M116.422 298.211C118.675 299.337 121.325 299.337 123.578 298.211L594.633 62.6833C596.845 61.5777 596.845 58.4223 594.633 57.3167L483.578 1.78885C481.325 0.662745 478.675 0.662745 476.422 1.78885L5.36656 237.317C3.15542 238.422 3.15542 241.578 5.36656 242.683L116.422 298.211Z"/>
+  </g></symbol>
+</svg>
+
+<!-- No item is current: this is a campaign page, reached from outside the site
+     (mail, LinkedIn, print) and deliberately not in the navigation. -->
+<nav class="cf-nav cf-nav--v2" aria-label="Hauptnavigation">
+  <div class="cf-nav__bar">
+    <a class="cf-logo" href="/"><img src="../assets/img/logo/cf-logo-horizontal-white.svg" alt="Control-F"></a>
+    <button class="cf-nav__toggle" type="button" aria-controls="hauptnav" aria-expanded="false">Menü</button>
+    <ul class="cf-nav__list" id="hauptnav" role="list">
+      <li><a class="cf-nav__link" href="/">Home</a></li>
+      <li><a class="cf-nav__link" href="/expertise">Expertise</a></li>
+      <li><a class="cf-nav__link" href="/ueber-uns">Über uns</a></li>
+      <li><a class="cf-nav__link" href="/news">News</a></li>
+      <li><a class="cf-nav__link" href="/karriere">Karriere</a></li>
+      <li><a class="cf-nav__link" href="/kontakt">Kontakt</a></li>
+      <li><a class="cf-nav__link" href="https://control-f-customer-portal.rapid-silence-2113.workers.dev/?lang=de">Kundenportal</a></li>
+      <li><a class="cf-nav__link" href="/suche">Suche</a></li>
+    </ul>
+    <a class="cf-nav__lang" href="/en/waermenetz-check" hreflang="en" lang="en" aria-label="Switch to English">EN</a>
+  </div>
+</nav>
+
+<!-- tabindex="-1" so the skip link above moves the reader and not only the
+     viewport: <main> is not focusable, so without it the fragment has nothing
+     to hand focus to and document.activeElement stays on <body>. The ring is
+     kept off it by the rule under the focus indicator in base.css, which
+     carries the measurements. -> scripts/check-skip-target.py -->
+<main id="inhalt" tabindex="-1">
+
+  <!-- 01 · Seitenkopf. Dieselbe Komponente wie auf jeder Unterseite: der Titel
+       sagt, was der Leser danach weiß, die Mono-Zeile sagt, was es ist. -->
+  <header class="cf-page-header">
+    <div class="container">
+      <div class="cf-page-header__body">
+        <h1 class="cf-page-header__title">Sie wissen, welche Station Ihren Rücklauf hochzieht.</h1>
+        <div class="cf-page-header__rule"></div>
+        <p class="cf-page-header__meta">
+          <span>Zählerdaten-Analyse</span>
+          <span>Audit zum Festpreis für ein Wärmenetz</span>
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 02 · Das Angebot und die zwei Wege, die Seite zu nutzen. Beide Buttons
+       führen zum selben nächsten Schritt: wissen, ob die Daten reichen. Der
+       Anruf ist der primäre Weg (das eine Lime-Moment dieses Bildschirms), das
+       Info-Material der leise, für alle, die erst lesen wollen. -->
+  <section class="section section--tight" aria-label="Das Audit">
+    <div class="container">
+      <div class="stack flow-8">
+        <h2 class="t-h2 measure">Aus den Zählerdaten, die Sie schon haben. Zum Festpreis je Wärmenetz.</h2>
+
+        <div class="stack flow-3">
+          <div class="cluster">
+            <a class="cf-btn cf-btn--primary cf-btn--xwide" href="https://cal.meetergo.com/simon-deussen">
+              Telefonat buchen
+              <svg class="cf-arrow" aria-hidden="true"><use href="#cf-arrow"></use></svg>
+            </a>
+            <a class="cf-btn cf-btn--outline cf-btn--xwide" href="../assets/downloads/zaehlerdaten-audit-onepager.pdf" download type="application/pdf">
+              <span>Info-Material herunter&shy;laden<span class="visually-hidden"> (PDF)</span></span>
+              <svg class="cf-arrow" aria-hidden="true"><use href="#cf-arrow"></use></svg>
+            </a>
+          </div>
+          <p class="t-body-sm t-secondary">Nach einem Anruf wissen Sie, ob Ihre Daten reichen.</p>
+        </div>
+
+        <div class="grid grid--early grid--sections">
+          <p class="col-6 t-body t-secondary">Eine schlecht eingestellte Übergabestation hebt die Rücklauftemperatur im ganzen Strang. Das kostet Sie Netzverluste und Brennstoff. Welche Station es ist, zeigen erst die Daten.</p>
+          <p class="col-6 t-body t-secondary">Ab 2027 müssen alle Wärmezähler in Ihrem Netz fernablesbar sein (FFVAV). Damit haben Sie zum ersten Mal Daten von jeder einzelnen Übergabestation. Nutzen Sie sie für den Netzbetrieb, nicht nur für die Abrechnung.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · Das Schema. Achtzehn Stationen, eine fällt aus dem Band. Es zeigt,
+       wonach das Audit sucht, und trägt bewusst keine Werte. -->
+  <section class="section section--tight" aria-labelledby="schema">
+    <div class="container">
+      <div class="cf-section-header wc-head">
+        <h2 class="cf-section-header__label" id="schema">Mittlere Rücklauftemperatur je Übergabestation</h2>
+        <span class="cf-section-header__count">Schema</span>
+      </div>
+      <figure class="wc-schema">
+        <div class="wc-schema__plot" role="img"
+             aria-label="Schema ohne Werte: die mittlere Rücklauftemperatur von 18 Übergabestationen. 17 Stationen liegen im erwarteten Band ähnlicher, witterungsbereinigter Gebäude. Station 11 liegt deutlich darüber und hebt den Rücklauf im Strang.">
+          <div class="wc-schema__band" style="--lo:.29;--hi:.52">
+            <span class="rule rule--dashed-2-1 rule--muted"></span>
+            <span class="rule rule--dashed-2-1 rule--muted"></span>
+          </div>
+          <ol class="wc-schema__bars">
+            <li class="wc-schema__bar" style="--v:.35"><span class="wc-schema__no">01</span></li>
+            <li class="wc-schema__bar" style="--v:.41"><span class="wc-schema__no">02</span></li>
+            <li class="wc-schema__bar" style="--v:.32"><span class="wc-schema__no">03</span></li>
+            <li class="wc-schema__bar" style="--v:.48"><span class="wc-schema__no">04</span></li>
+            <li class="wc-schema__bar" style="--v:.39"><span class="wc-schema__no">05</span></li>
+            <li class="wc-schema__bar" style="--v:.44"><span class="wc-schema__no">06</span></li>
+            <li class="wc-schema__bar" style="--v:.33"><span class="wc-schema__no">07</span></li>
+            <li class="wc-schema__bar" style="--v:.50"><span class="wc-schema__no">08</span></li>
+            <li class="wc-schema__bar" style="--v:.40"><span class="wc-schema__no">09</span></li>
+            <li class="wc-schema__bar" style="--v:.31"><span class="wc-schema__no">10</span></li>
+            <li class="wc-schema__bar wc-schema__bar--hit material-rake" style="--v:.86"><span class="wc-schema__no">11</span></li>
+            <li class="wc-schema__bar" style="--v:.43"><span class="wc-schema__no">12</span></li>
+            <li class="wc-schema__bar" style="--v:.36"><span class="wc-schema__no">13</span></li>
+            <li class="wc-schema__bar" style="--v:.48"><span class="wc-schema__no">14</span></li>
+            <li class="wc-schema__bar" style="--v:.32"><span class="wc-schema__no">15</span></li>
+            <li class="wc-schema__bar" style="--v:.45"><span class="wc-schema__no">16</span></li>
+            <li class="wc-schema__bar" style="--v:.37"><span class="wc-schema__no">17</span></li>
+            <li class="wc-schema__bar" style="--v:.41"><span class="wc-schema__no">18</span></li>
+          </ol>
+          <div class="wc-schema__tag wc-schema__tag--band" style="--hi:.52;--n:10">
+            <p class="wc-schema__text">
+              <span class="t-label">Erwartetes Band</span>
+              <span class="t-label t-secondary">Ähnliche Gebäude, witterungs&shy;bereinigt</span>
+            </p>
+            <span class="wc-schema__stem"></span>
+          </div>
+          <div class="wc-schema__tag wc-schema__tag--hit" style="--v:.86;--n:11">
+            <span class="rule"></span>
+            <p class="wc-schema__text">
+              <span class="t-label">Auffällig</span>
+              <span class="t-label t-secondary">Hebt den Rücklauf im Strang</span>
+            </p>
+          </div>
+        </div>
+        <figcaption class="t-body-sm t-secondary measure">Schema ohne Werte. Sie sehen die Stationen, die dauerhaft aus der Reihe fallen.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 04 · Was Sie bekommen. Drei Ergebnisse, jedes mit dem, was der Leser
+       danach tun kann. -->
+  <section class="section section--tight" aria-labelledby="bekommen">
+    <div class="container">
+      <div class="cf-section-header">
+        <h2 class="cf-section-header__label" id="bekommen">Was Sie bekommen</h2>
+        <span class="cf-section-header__count">Als Bericht und im Termin mit Ihrem Team</span>
+      </div>
+      <div class="tiles tiles--fit" style="--tile:17rem">
+        <article class="cf-info-card stack flow-3">
+          <p class="cf-info-card__count t-label cluster cluster--between"><span>01</span><span>Analytics</span></p>
+          <h3 class="t-h3">Auffällige Stationen</h3>
+          <p class="t-body t-secondary">Sie sehen, welche Stationen Ihren Rücklauf verschlechtern und welche Sie zuerst prüfen sollten. Verglichen mit ähnlichen Gebäuden, witterungsbereinigt.</p>
+        </article>
+        <article class="cf-info-card stack flow-3">
+          <p class="cf-info-card__count t-label cluster cluster--between"><span>02</span><span>Business Case</span></p>
+          <h3 class="t-h3">Was sich lohnt</h3>
+          <p class="t-body t-secondary">Sie wissen überschlägig, was eine auffällige Station an Netzverlusten und Brennstoff kostet und was ein Eingriff zurückholt. So entscheiden Sie, wo Sie anfangen.</p>
+        </article>
+        <article class="cf-info-card stack flow-3">
+          <p class="cf-info-card__count t-label cluster cluster--between"><span>03</span><span>Data Quality</span></p>
+          <h3 class="t-h3">Ob Ihre Daten tragen</h3>
+          <p class="t-body t-secondary">Sie erfahren, ob Ihre Daten für den Netzbetrieb taugen: welche Werte fehlen, wie grob sie übertragen werden und ob die Zuordnung zu Strang und Erzeugung stimmt.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · Was Sie mitbringen, was es kostet. Zwei Spalten, 7 + 5 der zwölf:
+       links die Voraussetzung, rechts die Zahl. Beide öffnen mit demselben
+       Section-Header, damit die Linien auf einer Höhe laufen. -->
+  <section class="section section--tight" aria-labelledby="mitbringen">
+    <div class="container">
+      <div class="grid grid--early grid--sections">
+        <div class="col-7">
+          <div class="cf-section-header">
+            <h2 class="cf-section-header__label" id="mitbringen">Was Sie mitbringen</h2>
+            <span class="cf-section-header__count" aria-hidden="true">01</span>
+          </div>
+          <p class="t-body t-secondary measure">Die Zählerdaten eines Netzes aus bis zu drei Heizperioden, maschinenlesbar und mit der Übergabestation zu jedem Zähler. Es reichen Ablesewerte aus der Abrechnung oder Daten aus der Fernauslesung. Neue Sensoren oder Eingriffe in die Steuerung braucht es nicht. Ihre Daten bleiben Ihre Daten.</p>
+        </div>
+        <div class="col-5">
+          <div class="cf-section-header">
+            <h2 class="cf-section-header__label" id="kosten">Was es kostet</h2>
+            <span class="cf-section-header__count" aria-hidden="true">02</span>
+          </div>
+          <div class="stack">
+            <p class="cf-stat">
+              <span class="cf-stat__value">999 Euro</span>
+              <span class="cf-stat__label">Festpreis je Wärmenetz</span>
+            </p>
+            <p class="t-body-sm t-secondary measure">Liegen Ihre Daten verstreut in mehreren Systemen, bekommen Sie für die Aufbereitung ein eigenes Angebot.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · Der Schluss. Das Etikett aus dem One-Pager wird zur Abschnittsmarke,
+       der Satz darunter ist der Grund, jetzt anzurufen. Dieselben zwei Wege wie
+       oben; der Kontakt ist ein Mensch, kein Formular. -->
+  <section class="section" aria-labelledby="schluss">
+    <div class="container">
+      <div class="cf-section-header">
+        <h2 class="cf-section-header__label" id="schluss">Für Netzbetreiber, die wissen statt schätzen</h2>
+        <span class="cf-section-header__count" aria-hidden="true">03</span>
+      </div>
+      <div class="stack flow-8">
+        <p class="t-h2 measure">Sagen Sie uns, welche Daten Sie haben. Nach einem Anruf wissen Sie, ob sie reichen.</p>
+        <div class="cluster">
+          <a class="cf-btn cf-btn--primary cf-btn--xwide" href="https://cal.meetergo.com/simon-deussen">
+            Telefonat buchen
+            <svg class="cf-arrow" aria-hidden="true"><use href="#cf-arrow"></use></svg>
+          </a>
+          <a class="cf-btn cf-btn--outline cf-btn--xwide" href="../assets/downloads/zaehlerdaten-audit-onepager.pdf" download type="application/pdf">
+            <span>Info-Material herunter&shy;laden<span class="visually-hidden"> (PDF)</span></span>
+            <svg class="cf-arrow" aria-hidden="true"><use href="#cf-arrow"></use></svg>
+          </a>
+        </div>
+        <div class="cluster">
+          <img class="cf-article__avatar" src="../assets/img/team/simon-144.jpg" alt="" width="144" height="144" loading="lazy" decoding="async">
+          <div>
+            <p class="cf-person__name">Simon Deussen</p>
+            <p class="cf-person__role" lang="en">Founder &amp; Managing Partner</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- CF:FOOTER -->
+
+<nav aria-label="Zur Dokumentation"><a class="ds-back" href="../index.html">← Design System</a></nav>
+<script src="../assets/js/cf-icons.js"></script>
+<script src="../assets/js/cf-consent.js"></script>
+<script src="../assets/js/cf-sight.js" defer></script>
+</body>
+</html>

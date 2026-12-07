@@ -23,7 +23,7 @@ defect this check was born from passed. A walk gets that for free — nothing
 links to 404.html, the walk never enters it, and a link that only an error
 page carries counts for nothing, which is what it is worth.
 
-Two kinds of page are lawfully un-walked, each named with its reason rather
+Three kinds of page are lawfully un-walked, each named with its reason rather
 than skipped:
 
   SERVER ROUTES   404.html is where the server sends every address that
@@ -39,6 +39,14 @@ than skipped:
                   requires THAT file to be walked in its place — a state
                   standing in for an orphaned route would be the same hole one
                   file over.
+
+  CAMPAIGN PAGES  waermenetz-check.html is a page for one audience, reached
+                  from outside the site: a mail, a LinkedIn post, a printed
+                  one-pager. It is not in the navigation on purpose, because a
+                  visitor browsing the site is not the reader it is written for
+                  and a link in the nav would put a single offer next to the
+                  site's own routes. Each one is named in CAMPAIGN with the
+                  address it is given out under.
 
 A new page that is neither linked from the walked site nor entered here fails,
 which is the point: "a page nothing links to is not shipped" is the build
@@ -83,6 +91,15 @@ STATE_OF = {
 
 # Routes the server reaches on its own; linking to them would be the defect.
 SERVER_ROUTES = {"404.html"}
+
+# Pages given out from outside the site and deliberately not linked from it. The
+# value is the reason, because an entry with no reason is how a page that should
+# have been linked goes unnoticed. The page still ships, is indexable and is in
+# the sitemap; it is only absent from the walk.
+CAMPAIGN = {
+    "waermenetz-check.html": "/waermenetz-check, the address on the one-pager "
+                             "and in mails to district-heating operators",
+}
 
 # THE TEMPLATES, which ship as documentation and are not part of the site's
 # navigation. scripts/build-stellen.py splices one opening of content/jobs/ into
@@ -169,6 +186,11 @@ def main():
             if args.verbose:
                 print("  %-28s server route, lawfully un-walked" % name)
             continue
+        if name in CAMPAIGN:
+            if args.verbose:
+                print("  %-28s campaign page, given out as %s"
+                      % (name, CAMPAIGN[name]))
+            continue
         if name in STATE_OF:
             canonical = STATE_OF[name]
             if canonical not in depth:
@@ -194,19 +216,22 @@ def main():
                   file=sys.stderr)
         print("\n%d unreachable route%s on the shipped site. Every pattern "
               "page is walked from %s, or entered in STATE_OF / SPECIMEN_OF / "
-              "SERVER_ROUTES with its reason." %
+              "SERVER_ROUTES / CAMPAIGN with its reason." %
               (len(findings), "" if len(findings) == 1 else "s", ENTRY),
               file=sys.stderr)
         return 1
 
     walked = sum(1 for n in pages if n not in SERVER_ROUTES
-                 and n not in STATE_OF and n not in SPECIMEN_OF)
+                 and n not in STATE_OF and n not in SPECIMEN_OF
+                 and n not in CAMPAIGN)
     print("reachability: %d pattern pages — %d walked from %s (max depth %d), "
           "%d server-rendered states whose canonical routes are walked, "
-          "%d template%s walked as the page it writes, %d server route%s." %
+          "%d template%s walked as the page it writes, %d server route%s, "
+          "%d campaign page%s given out from outside." %
           (len(pages), walked, ENTRY, max(depth.values()), len(STATE_OF),
            len(SPECIMEN_OF), "" if len(SPECIMEN_OF) == 1 else "s",
-           len(SERVER_ROUTES), "" if len(SERVER_ROUTES) == 1 else "s"))
+           len(SERVER_ROUTES), "" if len(SERVER_ROUTES) == 1 else "s",
+           len(CAMPAIGN), "" if len(CAMPAIGN) == 1 else "s"))
     return 0
 
 

@@ -2,7 +2,7 @@
 
 WHO EMITS IT. Three places, and there is no fourth:
 
-  the pattern pages   thirteen of them carry the block in their <head> as
+  the pattern pages   fourteen of them carry the block in their <head> as
                       authored markup, because that is what a pattern page is
   build-news.py       the topic pages, whose title and description it writes
   build-articles.py   the reading page of every post, in both editions
