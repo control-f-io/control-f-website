@@ -1825,6 +1825,85 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
   inset: 0;
   background: var(--hero-scrim);
 }
+
+/* THE HERO IN A HAND — the artwork answers to the tilt of the phone, like
+   hologram paper. cf-sight.js writes --sight-pan-x and --sight-pan-y on
+   .cf-hero__media (-1 … 1, full at --angle-b of tilt off the still) and sets
+   data-sight while the tilt source runs; under a desk pointer, on iOS (which
+   gates the sensor behind a prompt this system never raises), with reduced
+   motion, or with no script, neither exists and the hero renders exactly as
+   it did before this block was written.
+
+   THE PAN IS PERCENTAGE OBJECT-POSITION, AND THAT IS WHAT MAKES IT SAFE TO
+   MOVE A PICTURE AT ALL. `cover` already crops the square artwork to the box:
+   on a 412 x 772 phone the loop is drawn 772 wide and 360 px of it is cut
+   away. A percentage position travels inside exactly that slack — 0 % and
+   100 % are the two crop edges, never past them — so no edge of the picture
+   can show at any tilt, on any box. On an axis with no slack the same
+   declaration moves nothing. --hero-pan is how much of the slack a full tilt
+   spends: 12 % of 360 is 43 px each way at the reach, ~20 px at a natural
+   wrist turn.
+
+   THE SHEEN ONLY EVER LIGHTENS. It is --gradient-foil, the cool half of the
+   spectrum (no lime: the hero and its button have spent the screen's lime),
+   blown up to twice the box so a tilt slides a different stretch of the ramp
+   under the eye — cyan at one end of the turn, violet at the other, the hue
+   travel hologram paper has. `soft-light` lightens wherever the top layer's
+   channel is above one half and darkens only where it is below, and the
+   foil's darkest channel anywhere on its ramp is 184 / 255 = 0.72 (#B8D7F1's
+   and #B8CCF3's red; the stops interpolate in sRGB, so nothing between them
+   dips lower). So every pixel the sheen touches ends at or above the artwork
+   without it. `screen` was tried first and is the same guarantee, but it
+   flattens the artwork towards white and takes the lime with it; soft-light
+   keeps the drawing and only tints it.
+
+   The hero's type is dark, its button is black type on glass whose floor
+   assumes a black backdrop, and the nav is white type on inverted glass whose
+   floor assumes a white one — so lighter artwork can only hold or raise every
+   contrast figure measured over this box. It sits under the scrim (::after
+   paints later) and inside the media's mask, so the dissolve takes it away
+   with the artwork. Its strength is fixed; only its position follows the
+   hand, which is the rule foundations/sight.html states for every material.
+
+   PAUSING THE VIDEO STILLS THE TILT TOO. A reader who pressed the switch
+   asked for a hero that does not move, whatever moves it. */
+@property --sight-pan-x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --sight-pan-y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.cf-hero__media { --hero-pan: 12%; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .cf-hero__media[data-sight] {
+    /* Damping, as on .text-foil: the hand is continuous, the value is
+       quantised. */
+    transition: --sight-pan-x var(--duration-fast) var(--ease-out),
+                --sight-pan-y var(--duration-fast) var(--ease-out);
+  }
+  .cf-hero__media[data-sight] video,
+  .cf-hero__media[data-sight] img {
+    object-position: calc(50% + var(--sight-pan-x) * var(--hero-pan))
+                     calc(50% + var(--sight-pan-y) * var(--hero-pan));
+  }
+  .cf-hero__media[data-sight]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--gradient-foil);
+    background-size: 200% 200%;
+    background-position: calc(50% + var(--sight-pan-x) * 50%)
+                         calc(50% + var(--sight-pan-y) * 50%);
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+  .cf-hero__still-toggle:checked ~ .cf-hero__media[data-sight] { --hero-pan: 0%; }
+  .cf-hero__still-toggle:checked ~ .cf-hero__media[data-sight]::before { background-position: 50% 50%; }
+}
 /* THE COLUMN IS AS WIDE AS ITS OWN TYPE, and it used to be `max-width: 44ch`.
    `ch` is font-relative and resolves against the element it is declared on —
    this box is set at 14 px, so the clamp landed at 342.59 px, and then governed
