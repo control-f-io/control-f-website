@@ -90,8 +90,11 @@
    requestPermission, so where the browser gates the sensor behind a prompt
    (Safari on iOS) no reading ever arrives and the page rests, because a
    prompt for atmosphere is a cost the reader never agreed to pay and the
-   chapter's rule is that sight is the last layer. It also needs a secure
-   context, which is where browsers deliver the event at all. It
+   chapter's rule is that sight is the last layer. The one exception is the
+   reader asking: on such a browser the landing hero shows the holofoil
+   switch, .cf-hero__holo, and its click — nothing else — calls
+   requestPermission. It also needs a secure context, which is where browsers
+   deliver the event at all. It
    re-checks on a media-query change and puts everything back when a
    condition stops holding.
 
@@ -112,6 +115,7 @@
   var FOIL = '.text-foil';
   var GROUND = '.cf-ground--lit';
   var HERO = '.cf-hero__media';
+  var EGG = '.cf-hero__holo';
 
   /* 1/64 of the swing is 0.42° of rake — under the width of the antialias on
      a stop boundary, and 64 steps across a half-viewport is one step every
@@ -161,11 +165,33 @@
   var reach = REACH_FALLBACK;
   var panReach = PAN_REACH_FALLBACK;
   var frame = 0;
+  var egg = null;          /* the holofoil switch, while it is on screen */
+  var gotReading = false;  /* has the sensor answered on this page at all */
+  var holoOff = false;     /* the reader switched the holofoil off here */
+  var asking = false;      /* a permission request is in flight */
 
   function common() {
     if (!window.matchMedia || !window.IntersectionObserver || !window.requestAnimationFrame) return false;
-    if (!(window.CSS && CSS.supports && CSS.supports('animation-timeline', 'view()'))) return false;
     return !mqMotion.matches;
+  }
+
+  /* The foil's swing and the ground's pool are scrubbed off a view()
+     timeline, so the half of this file that serves them is gated on the same
+     test base.css puts on the swing, and the stylesheet and the script cannot
+     disagree about whether it runs. The hero needs no timeline: it pans off
+     the tilt alone, so it is not held to this one. */
+  function swings() {
+    return !!(window.CSS && CSS.supports && CSS.supports('animation-timeline', 'view()'));
+  }
+
+  /* A browser that reads the tilt only AFTER asking. Safari on iOS is the one:
+     it carries requestPermission and delivers nothing until it has been
+     called. Chromium carries requestPermission too and delivers unasked, and
+     it is told apart by the absolute-orientation event only Chromium fires.
+     Only here is the holofoil switch offered. */
+  function asksFirst() {
+    var D = window.DeviceOrientationEvent;
+    return !!D && typeof D.requestPermission === 'function' && !('ondeviceorientationabsolute' in window);
   }
 
   /* The sensor is read only where it can be read without a prompt — and the
@@ -191,8 +217,8 @@
 
   function pick() {
     if (!common()) return null;
-    if (mqPointer.matches) return 'pointer';
-    if (tiltAvailable()) return 'tilt';
+    if (mqPointer.matches) return swings() ? 'pointer' : null;
+    if (tiltAvailable() && (swings() || document.querySelector(HERO))) return 'tilt';
     return null;
   }
 
@@ -317,6 +343,8 @@
     else if (angle === 270) raw = e.beta === null ? null : -e.beta;
     else raw = e.gamma;
     if (!usable(raw)) return;   /* no sensor behind the event */
+    if (!gotReading) { gotReading = true; renderEgg(); }
+    if (holoOff) return;        /* the reader switched it off on this page */
     var rawY = verticalOf(e, angle);
 
     var now = e.timeStamp || Date.now();
@@ -369,6 +397,56 @@
     if (document.visibilityState === 'hidden') onLeave();
   }
 
+  /* THE HOLOFOIL SWITCH. Its state is the page's own and is kept nowhere:
+     the privacy page lists every entry this site stores on a device, and a
+     light effect is not worth a new row there. So it is pressed when the
+     sensor is answering and the reader has not switched it off, which is the
+     truth on every page whatever happened on the last one — if iOS still
+     holds the grant, readings arrive and it is on; if not, one tap asks again
+     (without a dialog, once granted). */
+  function renderEgg() {
+    if (egg) egg.setAttribute('aria-pressed', gotReading && !holoOff ? 'true' : 'false');
+  }
+
+  function onEgg() {
+    if (gotReading && !holoOff) {
+      holoOff = true;
+      onLeave();
+      renderEgg();
+      return;
+    }
+    holoOff = false;
+    if (gotReading || asking) { renderEgg(); return; }
+    var D = window.DeviceOrientationEvent;
+    if (!D || typeof D.requestPermission !== 'function') return;
+    /* From the click and nowhere else: the dialog is the answer to the
+       reader's own tap, never something the page raises by itself. The
+       grant shows up as readings, and the first one presses the plate. */
+    asking = true;
+    egg.setAttribute('aria-busy', 'true');
+    var done = function () {
+      asking = false;
+      if (egg) { egg.removeAttribute('aria-busy'); renderEgg(); }
+    };
+    try { D.requestPermission().then(done, done); } catch (e) { done(); }
+  }
+
+  function showEgg(on) {
+    var el = egg || document.querySelector(EGG);
+    if (!el) return;
+    if (on) {
+      egg = el;
+      el.hidden = false;
+      el.addEventListener('click', onEgg);
+      renderEgg();
+    } else {
+      el.hidden = true;
+      el.removeEventListener('click', onEgg);
+      el.removeAttribute('aria-busy');
+      egg = null;
+    }
+  }
+
   function rest(el) {
     el.__cfSight = undefined;
     el.style.removeProperty('--sight-h');
@@ -396,7 +474,10 @@
       schedule();
     });
     /* The hero joins only under the tilt: a desk pointer leaves it at rest. */
-    var all = document.querySelectorAll(FOIL + ', ' + GROUND + (which === 'tilt' ? ', ' + HERO : ''));
+    var sel = [];
+    if (swings()) sel.push(FOIL, GROUND);
+    if (which === 'tilt') sel.push(HERO);
+    var all = document.querySelectorAll(sel.join(', '));
     for (var i = 0; i < all.length; i++) observer.observe(all[i]);
 
     if (which === 'pointer') {
@@ -408,6 +489,7 @@
       panReach = readAngle('--angle-b', PAN_REACH_FALLBACK);
       window.addEventListener('deviceorientation', onTilt, { passive: true });
       document.addEventListener('visibilitychange', onVisibility);
+      if (asksFirst()) showEgg(true);
     }
   }
 
@@ -419,6 +501,7 @@
     window.removeEventListener('deviceorientation', onTilt);
     document.removeEventListener('visibilitychange', onVisibility);
     source = null;
+    showEgg(false);
     if (frame) { cancelAnimationFrame(frame); frame = 0; }
     if (observer) { observer.disconnect(); observer = null; }
     onLeave();
