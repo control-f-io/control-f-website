@@ -9776,8 +9776,18 @@ a.cf-calendar__day > time,
    IT STANDS WHERE THE PAUSE SWITCH WAS DESIGNED TO STAND, top right under the
    nav ("classy und dezent an rand"), which the landing page freed when it
    moved the pause plate down into the action row. That row has no room for a
-   second plate: at 375 the German call to action's STILLSTANDSKOSTEN needs
-   every pixel the pause plate leaves it.
+   second plate in its flow: at 375 the German call to action's
+   STILLSTANDSKOSTEN needs every pixel the pause plate leaves it.
+
+   BUT IT LIVES IN THE ACTION BOX, out of its flow. Two floating controls in
+   one hero must share one layer, or each can be read as able to cover the
+   other — scripts/check-pointer-reach.py cannot see that they sit at opposite
+   ends of the hero, and the next edit could make it true. Inside
+   .cf-hero__action they rank as one layer. Up to 56.25rem the action is in
+   the flow, so the plate's containing block is the hero and it takes the
+   corner under the nav; above it the action floats, the plate is anchored to
+   it and stands just over the call to action's right edge — which is where an
+   iPad held landscape, the only wide screen this ever shows on, puts it.
 
    An opaque black plate, for the reason the pause plate is one: both blurred
    layers on this page are spent, and black holds its own contrast over any
@@ -9791,17 +9801,22 @@ a.cf-calendar__day > time,
    the whole plate becomes the foil and the mark goes black. It is the static
    --gradient-foil, never the sight-driven one — a control whose light moves
    while the reader aims at it is the thing foundations/sight.html forbids. */
+.cf-hero {
+  /* The nav furniture's 44 px, named once for the plate and for the pad that
+     reserves its row. */
+  --hero-holo-size: 2.75rem;
+}
 .cf-hero__holo {
   position: absolute;
   /* Above .cf-hero__body's 1, like the pause plate; the top pad below is
      what keeps the body from ever reaching it. */
   z-index: 2;
-  top: var(--hero-still-top);
-  right: var(--column-inset);
+  right: 0;
+  bottom: calc(100% + var(--space-4));
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--hero-holo-size);
+  height: var(--hero-holo-size);
   padding: 0;
   border: var(--stroke-1) solid var(--border-inverse);
   border-radius: var(--radius-sm);
@@ -9811,7 +9826,11 @@ a.cf-calendar__day > time,
   transition: background var(--duration-fast) var(--ease-standard);
 }
 .cf-hero__holo[hidden] { display: none; }
-.cf-hero__holo:hover { background: var(--surface-raised); }
+@media (max-width: 56.25rem) {
+  .cf-hero__holo { top: var(--hero-still-top); right: var(--column-inset); bottom: auto; }
+}
+.cf-hero__holo:hover,
+.cf-hero__holo:focus-visible { background: var(--surface-raised); }
 .cf-hero__holo[aria-pressed="true"] {
   background: var(--gradient-foil);
   /* The 0.18 white contour over foil reads as a light rim — the edge
@@ -9863,9 +9882,9 @@ a.cf-calendar__day > time,
    the headline's second line reaches under the corner. So while the plate is
    on screen the pad reserves its row as well as the nav's. Everywhere the pad
    was slack it still is, and the box does not move. */
-@media screen {
-  .cf-hero:has(> .cf-hero__holo:not([hidden])) {
-    padding-top: max(var(--space-16), calc(var(--hero-still-top) + 2.75rem + var(--space-4)));
+@media screen and (max-width: 56.25rem) {
+  .cf-hero:has(.cf-hero__holo:not([hidden])) {
+    padding-top: max(var(--space-16), calc(var(--hero-still-top) + var(--hero-holo-size) + var(--space-4)));
   }
 }
 
