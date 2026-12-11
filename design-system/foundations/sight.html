@@ -282,20 +282,14 @@
       may answer to sight was made once and covers both.
     </div>
     <div class="docs-note docs-note--warn">
-      <strong>It never asks.</strong> The script listens for the sensor and never calls
-      <code>requestPermission</code>, which is the only thing that can raise a dialog. Where a
-      browser gates the orientation sensor behind that prompt — Safari on iOS — no reading
-      ever arrives and the phone rests, as it always did. It used to decline any browser that
-      merely <em>exposed</em> <code>requestPermission</code>, and that stopped being a test
-      when Chromium shipped the same function: Chromium 158 has it and still delivers readings
-      to a plain listener, so every Chrome on Android was being declined and the tilt ran
-      nowhere. Whether readings arrive is the test now.
+      <strong>It never asks.</strong> Where a browser gates the orientation sensor behind a
+      permission prompt — Safari on iOS exposes a <code>requestPermission</code> function for
+      exactly this — the source is declined outright and the phone rests, as it always did.
       A dialog asking to read the motion of the device so that a headline can shimmer is a
       cost the reader never agreed to pay, and sight is the last layer. Nothing in this
-      system may raise that prompt for atmosphere <em>by itself</em>. The one thing that may
-      is the reader asking: on a browser that reads the tilt only after asking, the landing
-      hero offers the <a href="#holofoil">holofoil switch</a>, and the dialog is the answer
-      to that tap and to nothing else.
+      system may raise that prompt for atmosphere; a future feature that needs the sensor
+      for a reason a reader would recognise is the only thing that may, and then this file
+      may read what it was granted.
     </div>
   </section>
 
@@ -385,8 +379,6 @@
       <tbody>
         <tr><td>The <strong>angle</strong> a gradient is drawn at</td><td>Turning a ramp moves its stops; it adds and removes none of them. The worst sample is unchanged.</td></tr>
         <tr><td>The <strong>position</strong> of a mask or a light</td><td>A mask multiplies by an alpha at or below 1, so every frame is at or under the unmasked floor already measured.</td></tr>
-        <tr><td>The <strong>position</strong> of a light that only lightens, behind dark type — the hero's foil sheen, from the tilt</td><td><code>--gradient-foil</code> composited <code>soft-light</code>. Soft-light lightens wherever the top channel is above one half, and the foil's darkest channel anywhere on its ramp is 184&thinsp;/&thinsp;255. Every pixel ends at or above the artwork without it, and the hero's type is dark, so every frame is at or above the floor measured without it. Its strength is fixed; only where it lies follows the hand.</td></tr>
-        <tr><td>The hero <strong>artwork</strong>, panned inside its own crop, from the tilt — the one piece of geometry sight may move</td><td>It is <code>aria-hidden</code>, under the scrim, the type and every control, none of which move, so nothing in it can be aimed at or read. It pans by percentage <code>object-position</code>, which travels only inside the slack <code>cover</code> already crops away, so no edge can show. Measured over the loop at 24 frames, 360&ndash;768 px wide, the kicker's worst frame is 7.46:1 at rest and 6.92:1 at full pan with the sheen off; with the sheen on, as it ships, every worst frame is above rest (8.62:1 and up).</td></tr>
       </tbody>
     </table>
     <table class="docs-table">
@@ -394,7 +386,7 @@
       <tbody>
         <tr><td>Colour, ink strength, opacity of text</td><td>Contrast becomes a function of where a mouse is. There is no frame to measure, and a keyboard reader has no way to reach the legible one.</td></tr>
         <tr><td>A composited specular or bloom over type</td><td>Already rejected for the vertical axis, for the same reason: it lifts contrast on the lit half and drops it on the ink half.</td></tr>
-        <tr><td>Position, size or layout of anything else</td><td>Content that moves away from the pointer cannot be clicked, and content that moves towards it is a trap. Sight moves light, never geometry — the hero artwork above is the single exception, and only because it is not content.</td></tr>
+        <tr><td>Position, size or layout of anything</td><td>Content that moves away from the pointer cannot be clicked, and content that moves towards it is a trap. Sight moves light, never geometry.</td></tr>
         <tr><td>Anything a reader must perceive to use the page</td><td>Half of all readers have no fine pointer at all. Sight is the last layer, never the carrier.</td></tr>
       </tbody>
     </table>
@@ -415,63 +407,20 @@
         <tr><td><code>--sight-h</code></td><td><code>cf-sight.js</code>, from the pointer or the tilt</td><td>0 &hellip; 1</td><td><code>1</code></td><td>the foil's rake, horizontally</td></tr>
         <tr><td><code>--field-light-y</code></td><td><code>view()</code> keyframes</td><td>&minus;20% &hellip; 120%</td><td><code>50%</code></td><td>the pool, down the section</td></tr>
         <tr><td><code>--field-light-x</code></td><td><code>cf-sight.js</code>, from the pointer or the tilt</td><td>0% &hellip; 100%</td><td><code>50%</code></td><td>the pool, across the section</td></tr>
-        <tr><td><code>--sight-pan-x</code><br><code>--sight-pan-y</code></td><td><code>cf-sight.js</code>, from the tilt only</td><td>&minus;1 &hellip; 1, full at <code>--angle-b</code></td><td><code>0</code></td><td>the hero artwork inside its crop, and the foil sheen across it</td></tr>
       </tbody>
     </table>
     <p>
-      <code>--field-light-x</code> and the two pans are the ones declared
+      <code>--field-light-x</code> is the only one of the four declared
       <code>inherits: true</code>, and the asymmetry is forced rather than chosen: the pool is
-      painted by <code>.cf-ground::before</code> and the sheen by
-      <code>.cf-hero__media::before</code>, a script cannot set a property on a
+      painted by <code>.cf-ground::before</code>, a script cannot set a property on a
       pseudo-element, so the only way in is to declare it on the originating element and let
-      the pseudo inherit it. The pans are written only while the tilt source runs, with
-      <code>data-sight</code> on <code>.cf-hero__media</code> switching the sheen on; a desk
-      pointer leaves the hero at rest, and so does the hero's own pause switch.
+      the pseudo inherit it.
     </p>
-    <p>
-      The pan's reach is <code>--angle-b</code>, not the foil's <code>--angle-a</code>. The
-      foil's reach is where a rake goes flat; a pan that needed 63° of wrist to show would
-      never be seen, because a phone is read within a few tens of degrees of the still.
-      26.57° is the other brand angle and about as far as a hand turns a phone while still
-      reading it.
-    </p>
-
-    <h3 id="holofoil">The holofoil switch</h3>
-    <p>
-      Safari on iOS delivers the device's orientation only after a permission dialog, so on an
-      iPhone sight rests — and the hero, which was made to be tilted, is a still. The one way in
-      is the reader's own request: <code>.cf-hero__holo</code>, a 44&nbsp;px black plate carrying
-      a mark of two isometric sheets, the upper one in the static foil. It sits in the action
-      box's own layer, so it can never paint over the still toggle or the call to action: at
-      phone and tablet widths in the hero's top-right corner, level with the still toggle (the
-      hero's top padding grows to clear it); on a wide screen, such as an iPad held landscape,
-      right-aligned just above the call to action. It is <code>hidden</code> in the markup and the script un-hides it only where
-      the browser carries <code>requestPermission</code> <em>and</em> lacks Chromium's
-      <code>deviceorientationabsolute</code> — a browser that reads the tilt only after asking —
-      and only while the tilt source runs. Its click is the one place this system calls
-      <code>requestPermission</code>.
-    </p>
-    <ul>
-      <li><strong>Pressed is a full-surface fill.</strong> The plate becomes
-        <code>--gradient-foil</code>, the static one, with a black mark and contour; it is a
-        control, so its own light never follows the hand.</li>
-      <li><strong>Its state is the page's own and is stored nowhere.</strong> The privacy page
-        lists every entry the site keeps on a device, and a light effect is not worth a row
-        there. It is pressed while the sensor answers and the reader has not switched it off
-        on this page; if iOS still holds the grant on the next page, readings arrive and it is
-        on, and if not, one tap asks again — without a dialog, once granted.</li>
-      <li><strong>Off means every material rests.</strong> The hero, the foil and the ground
-        all go back to the designed still, and readings that keep arriving are ignored.</li>
-      <li><strong>The hero's top pad reserves its row while it shows</strong>, so on a short
-        screen with the consent banner up the headline cannot climb under it; everywhere the
-        pad was slack it still is.</li>
-    </ul>
 
     <h3>Markup</h3>
     <p>
-      None beyond the switch above. Nothing opts in with a class or an attribute — the script
-      finds the three materials that already exist: the foil, the lit ground, and the hero's
-      media box. All a page does is load the file, last, after the stylesheets:
+      None. Nothing opts in with a class or an attribute — the script finds the two materials
+      that already exist. All a page does is load the file, last, after the stylesheets:
     </p>
     <pre class="docs-code"><span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"/design-system/assets/js/cf-sight.js"</span> <span class="attr">defer</span><span class="tag">&gt;&lt;/script&gt;</span></pre>
     <div class="docs-note">
@@ -489,15 +438,14 @@
       <thead><tr><th>Condition</th><th>Vertical</th><th>Horizontal</th><th>What is rendered</th></tr></thead>
       <tbody>
         <tr><td>Fine pointer, motion allowed</td><td>runs</td><td>runs, from the pointer</td><td>both axes</td></tr>
-        <tr><td>Coarse pointer, a sensor readable without a prompt (Android)</td><td>runs</td><td>runs, from the tilt</td><td>both axes; the hero pans and its sheen slides</td></tr>
-        <tr><td>Coarse pointer, sensor behind a permission prompt (iOS)</td><td>runs</td><td>rests until the reader presses the holofoil switch and allows it; then runs, from the tilt</td><td>the vertical swing and the hero as drawn, with the switch in the corner; after the grant, both axes and the hero</td></tr>
-        <tr><td>Coarse pointer, no sensor</td><td>runs</td><td>rests — the listener waits, no reading arrives</td><td>the vertical swing, as before; the hero as drawn</td></tr>
+        <tr><td>Coarse pointer, a sensor readable without a prompt (Android)</td><td>runs</td><td>runs, from the tilt</td><td>both axes</td></tr>
+        <tr><td>Coarse pointer, sensor behind a permission prompt (iOS) or absent</td><td>runs</td><td>rests</td><td>the vertical swing, as before</td></tr>
         <tr><td>Fine pointer and a sensor (a touch laptop)</td><td>runs</td><td>runs, from the pointer</td><td>both axes — one source, never two</td></tr>
         <tr><td>Pointer has left the window</td><td>runs</td><td>eases back to rest</td><td>the vertical swing, as before</td></tr>
         <tr><td>Phone held still, any pose</td><td>runs</td><td>settles to rest</td><td>the vertical swing, within a few seconds</td></tr>
         <tr><td>Page in the background</td><td>runs</td><td>rests; the still is retaken on return</td><td>the vertical swing, as before</td></tr>
         <tr><td><code>prefers-reduced-motion</code></td><td>rests</td><td>rests</td><td>the designer's 116.57° still</td></tr>
-        <tr><td>No scroll-driven animations</td><td>rests</td><td>rests</td><td>the designer's 116.57° still; the hero still pans with the tilt, which needs no timeline</td></tr>
+        <tr><td>No scroll-driven animations</td><td>rests</td><td>rests</td><td>the designer's 116.57° still</td></tr>
         <tr><td>Script blocked, deleted or failed</td><td>runs</td><td>rests</td><td>the vertical swing, as before</td></tr>
         <tr><td>No <code>@property</code></td><td>rests</td><td>rests</td><td>solid type, no clip — the pre-foil fallback</td></tr>
         <tr><td>Print</td><td colspan="2">neither</td><td>solid Schwarz type; the field is not printed</td></tr>
@@ -549,9 +497,9 @@
         where a pointer is, and nothing may become illegible because of it. The measured
         contrast floors in this system are floors under every frame of this, by construction
         rather than by inspection.</li>
-      <li><strong>Angle and position only.</strong> The table above is the whole permitted
-        vocabulary, and each row after the first two carries its contrast argument beside it.
-        Another row needs one of the same shape before it is written.</li>
+      <li><strong>Angle and position only.</strong> The two-row table above is the whole
+        permitted vocabulary. A third row needs a contrast argument of the same shape before
+        it is written.</li>
       <li><strong>It never touches an interactive surface.</strong> A control whose light
         shifts while the reader is aiming at it is a different thing from a headline catching
         it. <code>.cf-btn--solid</code> reads the static foil from <code>:root</code> and is
@@ -564,11 +512,9 @@
       <li><strong>One source at a time.</strong> The pointer or the tilt, decided once from
         the media queries and re-decided when they change. Two sources on one page is two
         lights in one room.</li>
-      <li><strong>Never an unasked prompt.</strong> Sight reads what it may read without
-        asking. A permission dialog the page raises by itself for a light effect is the reader
-        paying for atmosphere, and the answer the chapter gives that reader is the designed
-        still. The holofoil switch is the reader asking, and its click is the only caller of
-        <code>requestPermission</code>.</li>
+      <li><strong>Never a prompt.</strong> Sight reads what it may read without asking. A
+        permission dialog for a light effect is the reader paying for atmosphere, and the
+        answer the chapter gives that reader is the designed still.</li>
     </ul>
 
     <h3>Four ways to get it wrong</h3>
