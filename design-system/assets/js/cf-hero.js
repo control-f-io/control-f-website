@@ -1,18 +1,31 @@
 // The poster is always underneath. Only a visible hero with motion enabled
 // needs the renderer, its compressed scene, or a WebGL context.
-const hero = document.querySelector('.cf-hero');
-if (hero && window.IntersectionObserver && window.ResizeObserver && window.DecompressionStream) {
-  mount(hero);
-}
+(function mount(hero) {
+  'use strict';
+  if (!hero || !window.IntersectionObserver || !window.ResizeObserver || !window.DecompressionStream) return;
 
-async function scene(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Network scene: HTTP ${response.status}`);
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).arrayBuffer();
-}
+  async function scene(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Network scene: HTTP ${response.status}`);
+    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).arrayBuffer();
+  }
 
-function mount(hero) {
+  function loadAssets(url) {
+    if (location.protocol !== 'file:') {
+      return Promise.all([import('./network-procedural.js'), scene(url)]);
+    }
+    // Local files cannot reliably import a module or fetch a neighbouring .bin.
+    // build-site.py packages both into a classic script for file previews only.
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = url.replace(/\.bin$/, '.local.js');
+      script.onload = () => resolve(Promise.all([script, scene(script.sceneURL)]));
+      script.onerror = () => reject(new Error(`Could not load ${script.src}`));
+      document.head.appendChild(script);
+    });
+  }
+
   const media = hero.querySelector('.cf-hero__media');
   const canvas = media.querySelector('canvas');
   const toggle = hero.querySelector('.cf-hero__still');
@@ -75,7 +88,7 @@ function mount(hero) {
     try {
       gl = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: false });
       if (!gl) return;
-      assets ??= Promise.all([import('./network-procedural.js'), scene(canvas.dataset.src)]);
+      assets ??= loadAssets(canvas.dataset.src);
       const [{ createNetwork }, data] = await assets;
       if (gl.isContextLost()) return;
       network = createNetwork(gl, data);
@@ -111,4 +124,4 @@ function mount(hero) {
     visible = entry.isIntersecting;
     sync();
   }).observe(media);
-}
+})(document.querySelector('.cf-hero'));

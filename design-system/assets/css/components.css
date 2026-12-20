@@ -16158,15 +16158,15 @@ a.cf-calendar__day > time,
   padding: var(--space-4);
   margin: 0;
   border: none;
-  background: transparent;
+  background: rgba(12, 14, 16, 0.6);
   display: flex;
-  align-items: center;
   justify-content: center;
+  overflow-y: auto;
   z-index: 99999;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.3s var(--ease-reveal), visibility 0.3s;
+  transition: opacity 0.3s var(--ease-reveal);
 }
 
 .cf-exit-modal[open],
@@ -16176,14 +16176,144 @@ a.cf-calendar__day > time,
   pointer-events: auto;
 }
 
-.cf-exit-modal::backdrop,
+.cf-exit-modal::backdrop { background: transparent; }
+
 .cf-exit-modal__backdrop {
+  --chart-inset: clamp(var(--space-4), 3.5vw, var(--space-16));
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  cursor: pointer;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Keep the downslope clear of the right-hand axis in both the still and
+   live canvas. On tall screens most of the crop comes off the plateau. */
+.cf-exit-modal[open] .cf-exit-modal__curve {
+  --curve-anchor: 94%;
+  position: absolute;
+  left: var(--curve-anchor);
+  transform: translateX(calc(-1 * var(--curve-anchor)));
+  width: max(100%, min(120vw, 115dvh));
+  height: 100%;
+  background: #474b6b url("../img/power-curve.jpg") center / 100% 100% no-repeat;
+}
+
+.cf-exit-modal__curve canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cf-exit-modal__curve canvas:active { cursor: grabbing; }
+
+/* Keep the labels in the viewport as the artwork crops underneath them.
+   All pointer gestures pass straight through to the curve. */
+.cf-exit-modal__axis,
+.cf-exit-modal__before,
+.cf-exit-modal__after {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-normal);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-inverse);
+}
+
+.cf-exit-modal__axis {
+  top: 50%;
+  right: var(--chart-inset);
+  width: 50dvh;
+  min-width: max-content;
+  transform: translate(50%, -50%) rotate(90deg);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-md);
+}
+
+.cf-exit-modal__axis > span {
+  position: relative;
+  flex: 1;
+  min-width: var(--space-4);
+  height: var(--stroke-1);
+  background: currentColor;
+}
+
+.cf-exit-modal__axis > span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-top: var(--stroke-1) solid;
+  border-right: var(--stroke-1) solid;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.cf-exit-modal__axis > span:first-child::after { right: 100%; }
+
+.cf-exit-modal__before {
+  top: 19%;
+  left: var(--chart-inset);
+}
+
+.cf-exit-modal__after {
+  bottom: 5%;
+  right: var(--chart-inset);
+  color: var(--cf-schwarz);
+}
+
+@media (max-width: 40rem) {
+  .cf-exit-modal { padding-inline: var(--space-8); }
+  .cf-exit-modal__axis {
+    font-size: var(--text-sm);
+    gap: var(--space-3);
+  }
+  /* Keep the falling end visible below the full-width card. */
+  .cf-exit-modal[open] .cf-exit-modal__curve {
+    width: max(100%, min(170vw, 130dvh));
+  }
+}
+
+@media (max-height: 35rem) {
+  /* On short screens the card occupies the space for the two captions. */
+  .cf-exit-modal__before,
+  .cf-exit-modal__after { display: none; }
+  .cf-exit-modal__axis {
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf-exit-modal[open] .cf-exit-modal__backdrop {
+    mask-image: linear-gradient(90deg, black 40%, transparent 60%);
+    mask-size: 250% 100%;
+    animation: cf-exit-sweep var(--duration-scene) var(--ease-standard);
+  }
+
+  .cf-exit-modal[open] .cf-exit-modal__panel {
+    animation: cf-exit-arrive var(--duration-slow) var(--ease-reveal) var(--duration-base) backwards;
+  }
+}
+
+@keyframes cf-exit-sweep {
+  from { mask-position: 100% 0; }
+  to { mask-position: 0 0; }
+}
+
+@keyframes cf-exit-arrive {
+  from { opacity: 0; transform: translateY(1rem); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .cf-exit-modal__panel {
@@ -16191,41 +16321,23 @@ a.cf-calendar__day > time,
   z-index: 2;
   width: 100%;
   max-width: 34rem;
+  margin-block: auto;
   background: #0C0E10;
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-none);
-  padding: calc(var(--space-6) + var(--space-1) * 9) calc(var(--space-1) * 10) var(--space-8);
-  box-shadow: 0 28px 64px -8px rgba(0, 0, 0, 0.9);
-  transform: scale(0.96) translateY(10px);
-  transition: transform 0.35s var(--ease-reveal);
+  padding: calc(var(--space-1) * 9) calc(var(--space-1) * 10) var(--space-8);
+  box-shadow: 0 28px 64px -8px rgba(0, 0, 0, 0.35);
   box-sizing: border-box;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
 }
 
-.cf-exit-modal__panel::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: var(--space-6);
-  background: url("../img/cf-exit-modal-strip.jpg") center / cover no-repeat;
-  pointer-events: none;
-}
-
-.cf-exit-modal.is-active .cf-exit-modal__panel,
-.cf-exit-modal[open] .cf-exit-modal__panel {
-  transform: scale(1) translateY(0);
-}
-
 .cf-exit-modal__close {
   position: absolute;
-  top: calc(var(--space-6) + 1.25rem);
+  top: 1.25rem;
   right: 1.25rem;
   width: 2rem;
   height: 2rem;
@@ -16237,7 +16349,7 @@ a.cf-calendar__day > time,
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
-  transition: all 0.2s var(--ease-standard);
+  transition: background-color 0.2s var(--ease-standard), color 0.2s var(--ease-standard), transform 0.2s var(--ease-standard);
   padding: 0;
   z-index: 3;
 }
@@ -16250,8 +16362,15 @@ a.cf-calendar__day > time,
 }
 
 .cf-exit-modal__close:focus-visible {
-  outline: none;
+  outline: var(--stroke-1) solid var(--focus-ring);
+  outline-offset: 0;
   background: rgba(255, 255, 255, 0.22);
+}
+
+.cf-exit-modal__close::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2));
 }
 
 .cf-exit-modal__eyebrow {
@@ -16306,7 +16425,6 @@ a.cf-calendar__day > time,
   text-decoration: none;
   box-shadow: none;
   border: none;
-  outline: none;
   transition: filter 0.2s var(--ease-standard), transform 0.2s var(--ease-standard);
   box-sizing: border-box;
 }
@@ -16325,11 +16443,6 @@ a.cf-calendar__day > time,
   filter: brightness(0.96);
 }
 
-.cf-exit-modal__btn:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
 .cf-exit-modal__arrow {
   width: 18px;
   height: 15px;
@@ -16339,35 +16452,6 @@ a.cf-calendar__day > time,
   margin-left: var(--space-2);
 }
 
-.cf-exit-modal__dismiss {
-  display: block;
-  width: 100%;
-  text-align: center;
-  margin: calc(var(--space-1) * 4.4) auto 0;
-  padding: var(--space-1) var(--space-2);
-  background: none;
-  border: none;
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.45);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color 0.2s var(--ease-standard);
-  outline: none;
-}
-
-.cf-exit-modal__dismiss:hover,
-.cf-exit-modal__dismiss:focus-visible {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.cf-exit-modal__dismiss:focus,
-.cf-exit-modal__dismiss:focus-visible {
-  outline: none;
-  color: #FFFFFF;
-}
-
 html.has-modal-open,
 html.has-modal-open body {
   overflow: hidden !important;
@@ -16375,8 +16459,10 @@ html.has-modal-open body {
 
 @media (max-width: 37.5rem) {
   .cf-exit-modal__panel {
-    padding: calc(var(--space-6) + var(--space-1) * 7.4) calc(var(--space-1) * 5.6) var(--space-6);
-    border-radius: var(--radius-none);
+    padding: calc(var(--space-1) * 7.4) calc(var(--space-1) * 5.6) var(--space-6);
+  }
+  .cf-exit-modal__eyebrow {
+    max-width: calc(100% - 2.5rem);
   }
   .cf-exit-modal__title {
     font-size: 1.55rem;
@@ -16393,11 +16479,12 @@ html.has-modal-open body {
 
 @media (prefers-reduced-motion: reduce) {
   .cf-exit-modal,
-  .cf-exit-modal__panel,
-  .cf-exit-modal__backdrop {
+  .cf-exit-modal * {
     transition: none !important;
     animation: none !important;
   }
+  .cf-exit-modal__close,
+  .cf-exit-modal__arrow { transform: none !important; }
 }
 
 

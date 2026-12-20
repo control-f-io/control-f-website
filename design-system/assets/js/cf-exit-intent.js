@@ -11,6 +11,9 @@
 
   var IDLE_TIMEOUT_MS = 35000; // 35 seconds idle timeout
   var EXIT_INITIAL_DELAY_MS = 1500; // 1.5 seconds initial delay before exit-intent is armed
+  var scriptURL = new URL(document.currentScript.src);
+  var curveURL = new URL('power-curve.js' + scriptURL.search, scriptURL);
+  var renderer;
 
   var STRINGS = {
     de: {
@@ -19,7 +22,10 @@
       subtitle: 'Weniger ungeplante Stillstände und Performance in Ihren Anlagen.',
       btn: 'KONTAKT AUFNEHMEN',
       btnHref: '/kontakt',
-      dismiss: 'Nein, ich möchte mich weiter informieren.',
+      costs: 'IHRE STILLSTANDSKOSTEN',
+      before: 'VOR CONTROL-F',
+      after: 'MIT CONTROL-F',
+      chart: 'Die Kurve zeigt hohe Stillstandskosten vor der Zusammenarbeit und niedrigere Kosten mit Control-F.',
       closeAria: 'Schließen'
     },
     en: {
@@ -28,7 +34,10 @@
       subtitle: 'Fewer unplanned downtimes and more performance from your assets.',
       btn: 'GET IN TOUCH',
       btnHref: '/en/kontakt',
-      dismiss: 'No, I would like to keep reading.',
+      costs: 'YOUR DOWNTIME COSTS',
+      before: 'BEFORE CONTROL-F',
+      after: 'WITH CONTROL-F',
+      chart: 'The curve shows high downtime costs before working together and lower costs with Control-F.',
       closeAria: 'Close'
     }
   };
@@ -36,6 +45,7 @@
   var state = {
     isOpen: false,
     modalEl: null,
+    curve: null,
     previouslyFocusedEl: null,
     idleTimer: null,
     canTriggerExit: false,
@@ -69,10 +79,21 @@
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'cf-exit-modal-title');
     dialog.setAttribute('aria-describedby', 'cf-exit-modal-desc');
+    // Only the close button dismisses the chart. Older browsers use cancel.
+    dialog.setAttribute('closedby', 'none');
+    dialog.addEventListener('cancel', function (e) { e.preventDefault(); });
+    dialog.addEventListener('close', function () {
+      if (!dialog.open) closeModal();
+    });
 
     dialog.innerHTML = [
-      '<div class="cf-exit-modal__backdrop" data-cf-exit-close tabindex="-1"></div>',
-      '<div class="cf-exit-modal__panel" role="document">',
+      '<div class="cf-exit-modal__backdrop" role="img" aria-label="' + t.chart + '">',
+      '  <div class="cf-exit-modal__curve"></div>',
+      '  <div class="cf-exit-modal__axis"><span></span>' + t.costs + '<span></span></div>',
+      '  <span class="cf-exit-modal__before">' + t.before + '</span>',
+      '  <span class="cf-exit-modal__after">' + t.after + '</span>',
+      '</div>',
+      '<div class="cf-exit-modal__panel" role="document" data-theme="inverse">',
       '  <button type="button" class="cf-exit-modal__close" data-cf-exit-close aria-label="' + t.closeAria + '">',
       '    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
       '      <line x1="12" y1="2" x2="2" y2="12"></line>',
@@ -91,7 +112,6 @@
       '      </g>',
       '    </svg>',
       '  </a>',
-      '  <button type="button" class="cf-exit-modal__dismiss" data-cf-exit-close>' + t.dismiss + '</button>',
       '</div>'
     ].join('\n');
 
@@ -103,6 +123,37 @@
     if (!container) return [];
     var selector = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
     return Array.prototype.slice.call(container.querySelectorAll(selector));
+  }
+
+  // A classic script works on file: previews where module imports are blocked.
+  // Keep the renderer for later opens, but give each dialog its own canvas.
+  function loadCurve() {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = curveURL;
+      script.onload = function () { resolve(script.playCurve); };
+      script.onerror = function () { reject(new Error('Could not load ' + curveURL)); };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function startCurve(dialog) {
+    var motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+    if (!motion.matches) return;
+
+    var controller = new AbortController();
+    state.curve = controller;
+    motion.addEventListener('change', function () { controller.abort(); }, { signal: controller.signal });
+    try {
+      if (!renderer) renderer = loadCurve();
+      var playCurve = await renderer;
+      if (!controller.signal.aborted) {
+        playCurve(dialog.querySelector('.cf-exit-modal__curve'), controller.signal);
+      }
+    } catch (error) {
+      renderer = null;
+      console.warn('Power curve animation unavailable:', error);
+    }
   }
 
   function openModal() {
@@ -140,6 +191,7 @@
 
     state.modalEl.classList.add('is-active');
     document.documentElement.classList.add('has-modal-open');
+    startCurve(state.modalEl);
 
     document.dispatchEvent(new CustomEvent('cf:exit-modal:open', { detail: { modal: state.modalEl } }));
   }
@@ -149,6 +201,10 @@
 
     state.isOpen = false;
     state.dismissedThisPage = true;
+    if (state.curve) {
+      state.curve.abort();
+      state.curve = null;
+    }
     state.modalEl.classList.remove('is-active');
     document.documentElement.classList.remove('has-modal-open');
 
@@ -173,12 +229,6 @@
 
   function handleKeydown(e) {
     if (!state.isOpen) return;
-
-    if (e.key === 'Escape' || e.keyCode === 27) {
-      e.preventDefault();
-      closeModal();
-      return;
-    }
 
     if (e.key === 'Tab' || e.keyCode === 9) {
       var focusables = getFocusableElements(state.modalEl);
@@ -242,18 +292,19 @@
     // Start initial idle timer
     resetIdleTimer();
 
-    // Modal click delegation
-    document.addEventListener('click', function (e) {
-      if (!state.isOpen) return;
-
-      var closeBtn = e.target.closest('[data-cf-exit-close]');
-      if (closeBtn) {
-        e.preventDefault();
-        closeModal();
-      }
+    // Firefox can send a click to the button under a released drag despite
+    // pointer capture. Leave keyboard activation (detail 0) untouched.
+    var startedOnCurve = false;
+    state.modalEl.addEventListener('pointerdown', function (e) {
+      startedOnCurve = e.target.matches('.cf-exit-modal__curve canvas');
     });
-
-    // Keyboard navigation and ESC key
+    state.modalEl.addEventListener('click', function (e) {
+      if (startedOnCurve && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    state.modalEl.querySelector('[data-cf-exit-close]').addEventListener('click', closeModal);
     document.addEventListener('keydown', handleKeydown);
   }
 
