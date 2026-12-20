@@ -80,8 +80,7 @@ API. Under reduced motion the browser must show its poster alone and skip
 both the renderer module and compressed scene. check-hero-video.py covers
 the markup, scene format and CSS, including any future video sources.
 
-HOW IT CHECKS. The repository root is served over HTTP in-process (the pages
-refuse file:// — module scripts and fetch would too) and headless Chromium
+HOW IT CHECKS. The repository root is served over HTTP in-process and headless Chromium
 visits every design-system/patterns/*.html twice: once as the default
 visitor, once with prefers-reduced-motion: reduce emulated. Each visit is a
 fresh browser context — empty localStorage, so the consent banner's
@@ -475,6 +474,42 @@ def visit(browser, url, reduced, verbose, rel):
     return findings
 
 
+def local_animations(browser):
+    """Opening index.html directly restricts module imports and binary fetches.
+    Check visible movement: both posters look like successful first frames."""
+    page = browser.new_page(viewport={"width": 1280, "height": 720}, reduced_motion="no-preference")
+    page.set_default_timeout(5000)
+    try:
+        page.goto((ROOT / "index.html").as_uri())
+        if not page.evaluate("!!(window.DecompressionStream && document.createElement('canvas').getContext('webgl2'))"):
+            return []
+        page.wait_for_selector(".cf-hero[data-animated] canvas")
+        page.evaluate("window.cfExitIntent.open()")
+        page.wait_for_selector(".cf-exit-modal__curve canvas")
+        page.wait_for_timeout(1400)  # let the reveal finish before sampling the curve
+        # The upper edge of the curve and the right side of the network stay clear of text.
+        for subject, clip in [("power curve", dict(x=0, y=0, width=1280, height=180)),
+                              ("hero after dismissal", dict(x=840, y=180, width=400, height=280))]:
+            first = page.screenshot(clip=clip)
+            page.wait_for_timeout(SETTLE_MS)
+            if first == page.screenshot(clip=clip):
+                return [("index.html", "file", f"MOTION: {subject} stayed still")]
+            if subject == "power curve":
+                page.mouse.click(900, 80)
+                page.mouse.move(900, 80)
+                page.mouse.down()
+                page.mouse.move(900, 260, steps=5)
+                page.mouse.up()
+                page.keyboard.press("Escape")
+                page.locator(".cf-exit-modal__close").click()
+                page.wait_for_selector(".cf-exit-modal__curve canvas", state="detached")
+    except Exception as exc:
+        return [("index.html", "file", f"MOTION: local preview failed: {exc}")]
+    finally:
+        page.close()
+    return []
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("-v", "--verbose", action="store_true",
@@ -511,6 +546,7 @@ def main():
                     return 1
                 print(msg + " The runtime classes are unguarded on this machine; CI still gates them.")
                 return 0
+            findings += local_animations(browser)
             for path in pages:
                 rel = path.relative_to(ROOT)
                 url = "http://127.0.0.1:%d/%s" % (port, rel.as_posix())
