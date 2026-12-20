@@ -1731,7 +1731,7 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
      a third term in the min() rather than bottom padding. Padding would push
      the same content down into the same banner on a short viewport; a cap
      moves the hero's own bottom edge up to the banner's top edge and the
-     absolutely-positioned .cf-hero__action, which hangs off that edge, comes
+     .cf-hero__action, which sits on that edge, comes
      with it. The hero's content is ~400 px at its tallest, so the cap never
      binds against it: 375 x 812 leaves 478.5 px for ~400.
 
@@ -1795,7 +1795,7 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
 
    The fallback colour the hero used to carry moves onto .cf-hero__media
    below, where it belongs: it is what stands in for the artwork before the
-   loop has decoded, so it should be masked away with the artwork rather
+   poster has loaded, so it should be masked away with the artwork rather
    than survive it. */
 .cf-hero__media {
   position: absolute;
@@ -1808,10 +1808,18 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
   mask-image: var(--hero-dissolve);
 }
 .cf-hero__media img,
-.cf-hero__media video {
+.cf-hero__media canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+}
+.cf-hero__media img { object-fit: cover; }
+.cf-hero__media canvas {
+  position: absolute;
+  inset: 0;
+  /* Keep vertical swipes and pinch zoom native. */
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
 }
 /* The reading scrim — see --hero-scrim in tokens.css. Inside the media
    rather than over it, so the dissolve takes the scrim away at the same
@@ -1823,35 +1831,25 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
   content: "";
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background: var(--hero-scrim);
 }
-/* THE COLUMN IS AS WIDE AS ITS OWN TYPE, and it used to be `max-width: 44ch`.
-   `ch` is font-relative and resolves against the element it is declared on —
-   this box is set at 14 px, so the clamp landed at 342.59 px, and then governed
-   a headline set at 64 px. The same trap .cf-prose already documents at the
-   prose track, one component further down, sprung here in the opposite
-   direction: there the prose measure on an h2 came out too wide, here a 44ch
-   on a 14 px wrapper came out far too narrow for the display face it was
-   sizing.
-
-   What shipped: the headline's three authored <br> breaks were re-wrapped into
-   SIX lines at every width from 768 up, and the kicker, one line on the plate,
-   ran to two at every width including 375. The mockup draws three lines and one
-   kicker line. The markup already says exactly where the headline breaks; the
-   stylesheet was overruling it with a number that had nothing to do with the
-   type.
-
-   fit-content sizes the box to the longest line the type actually sets, so the
-   breaks the markup declares are the breaks that ship, at 64 px and at the
-   40.775 px the clamp scales down to on a phone. Nothing in here has to be kept
-   in sync with the copy. */
+/* Keep the headline's full measure. The lower row reserves the actual width
+   of both controls so longer translations can wrap alongside them. */
 .cf-hero__body {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-6);
+  align-items: end;
+  pointer-events: none;
+}
+.cf-hero__body > * { pointer-events: auto; }
+.cf-hero__title {
+  grid-column: 1 / -1;
   width: fit-content;
   max-width: 100%;
-}
-.cf-hero__title {
   font-family: var(--font-display);
   font-size: var(--text-display-1);
   font-weight: var(--weight-bold);
@@ -1887,62 +1885,60 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
   text-transform: uppercase;
   color: var(--text-primary);
 }
-/* On the column, not on the window — see --column-inset. The vertical half of
-   this was already right and hid the horizontal half: --space-12 equals the
-   hero's own bottom padding, so the button's lower edge lands exactly on the
-   kicker's, and at the 1280 frame the two axes coincided. They stop coinciding
-   the moment the container caps, and then the CTA walks away from the headline
-   it belongs to while still sitting flush with its baseline. */
 .cf-hero__action {
-  position: absolute;
-  right: var(--column-inset);
-  bottom: var(--space-12);
-  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
-/* THE FOLD IS 56.25rem AND NOT 48.75rem, AND THE 90 px BETWEEN THEM WERE THE
-   BUG. The line above hangs this box off the hero's bottom edge at the column
-   inset; .cf-hero__kicker one rule up is `width: fit-content` on the same
-   bottom band, and nothing reserves the horizontal room the action takes. So
-   from the width where the action starts floating up to the width where the
-   hero is finally wide enough to hold both, the kicker's last words run UNDER
-   the glass — under a backdrop-filter, which does not merely stack them, it
-   smears them.
 
-   The fold used to be 48.75rem because that is where the NAV collapses, and
-   the action was folded with it. But 48.75rem is a measurement of the nav's
-   links, not of this row: measured on this page, at a 16 px default the kicker
-   ends at x=560 and the action's left edge does not clear it until 870. The
-   band and the worst overlap in it, by the reader's own default font size:
-
-     browser default   overlapping widths   worst overlap
-     16 px             781 – 869            70 px at 790
-     20 px             971 – 1089           94 px at 980
-     24 px             1171 – 1309         109 px at 1180
-
-   It gets WIDER and WORSE with larger type, which is the failure mode the
-   register's rem rule exists for: the kicker is mono at --text-xs and grows
-   with the reader while the gutter it sits in is 5.5vw and does not.
-
-   56.25rem IS AN EXISTING REGISTER ENTRY, not a new number — the same width
-   the page-header figure is dropped at and the consent banner goes single
-   column at. A second consumer for a number the register already carries, the
-   way 44rem carries .grid--early and 48rem carries .cf-logo-wall. It clears
-   the band at every default measured, with the slack constant because the
-   threshold scales with the type that widens the kicker: 31 px at a 16 px
-   default, 36 at 20 px, 41 at 24 px.
-
-   Below it the action is the form it has always been below 48.75rem — in the
-   flow, under the kicker, on the container's gutter. That form now covers 120
-   px more of the ladder rather than being a new one. → tokens.css, THE
-   BREAKPOINT REGISTER */
+/* Reveal the controls and the canvas together after the first WebGL draw.
+   Reserve the switch's space while loading so the mobile CTA stays put. */
+.cf-hero:not([data-animated]) .cf-hero__media canvas,
+.cf-hero:not([data-animated]) .cf-hero__still { visibility: hidden; }
+.cf-hero[data-paused] .cf-hero__media canvas { pointer-events: none; }
+.cf-hero__still {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border: var(--stroke-1) solid var(--border-inverse);
+  border-radius: var(--radius-sm);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  transition: background var(--duration-fast) var(--ease-standard),
+              border-color var(--duration-fast) var(--ease-standard);
+}
+.cf-hero__still:hover,
+.cf-hero__still:focus-visible {
+  background: var(--surface-raised);
+  border-color: var(--veil-white-35);
+}
+.cf-hero__still:focus-visible {
+  outline: var(--stroke-2) solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 var(--stroke-2) var(--cf-schwarz);
+}
+.cf-hero__still-mark {
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.cf-hero[data-paused] .cf-hero__pause,
+.cf-hero:not([data-paused]) .cf-hero__play { display: none; }
+@media print, (prefers-reduced-motion: reduce), (scripting: none) {
+  .cf-hero__media canvas,
+  .cf-hero__still { display: none; }
+}
 @media (max-width: 56.25rem) {
-  /* Dropped back into the flow it has to pick up the container's gutter, or it
-     sits a gutter-width left of the headline it belongs to. */
-  .cf-hero__action {
-    position: static;
-    margin-top: var(--space-8);
-    padding-inline: var(--gutter);
+  .cf-hero__media::after {
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--scrim-rise));
+    mask-image: linear-gradient(180deg, transparent, #000 var(--scrim-rise));
   }
+  .cf-hero__body { grid-template-columns: minmax(0, 1fr); }
+  .cf-hero__action { margin-top: var(--space-8); }
 }
 
 /* --------------------------------------------------------------------------
@@ -2459,7 +2455,7 @@ button:focus-visible > .cf-icon--motion { transform: translateX(4px); }
    The second is WCAG 2.2.2, which is the same rule the hero's still switch
    exists for: content that moves automatically for MORE THAN FIVE SECONDS
    alongside other content needs a mechanism to pause, stop or hide it. The
-   hero loop is 12 s and buys its own switch. This one is --duration-slow of
+   hero loop runs for 16 s and has its own pause button. This one is --duration-slow of
    delay plus three passes of --duration-scene — 4.08 s — so it is not
    conformance-relevant at all, and there is no control to put on the page for
    a thing that has already finished.
@@ -9455,298 +9451,6 @@ a.cf-calendar__day > time,
 }
 
 /* --------------------------------------------------------------------------
-   HERO — the still switch, and reduced motion
-   The loop is the one infinite animation in the system, so it is also the one
-   that has to be switched off by hand. There are two doors to the same room,
-   and they are not interchangeable:
-
-     prefers-reduced-motion   the OS preference. A default, applied silently.
-     .cf-hero__still-toggle   the reader's own switch, on the page.
-
-   The second is not a nicety on top of the first. WCAG 2.2.2 (level A) asks
-   for a MECHANISM over content that moves automatically for more than five
-   seconds alongside other content; this loop is 12 s and repeats forever, and
-   prefers-reduced-motion is named nowhere in that criterion — it is sufficient
-   for 2.3.3, which is a different question. So the switch is the conformance
-   and the media query is the courtesy.
-
-   Both doors do the identical thing: hide the loop, show the still. "Hide" is
-   the third of the criterion's own three verbs, and it is the only one CSS can
-   reach — display: none removes the video from the presentation but does not
-   pause the element, so decoding continues in the background. That is an honest
-   cost and it is worth naming: what the reader gets back is that nothing moves,
-   without a line of script, and with JS off. A scripted video.pause() would also
-   stop the decode; it would also make the mechanism disappear exactly for the
-   readers most likely to have scripting turned off.
-
-   THE DOWNLOAD WAS THE LARGER HALF OF THAT COST, and only one of the two doors
-   can close it. `display: none` is a rendering instruction and the resource
-   selection algorithm has never read one, so the file arrived in full either
-   way: measured on the landing page at 1280 x 800, 1,890,957 bytes total with
-   the preference set and unset alike, 995,398 of them the mp4 — 53 % of the
-   page, for a reader who is shown a frame of none of it. Re-measured 2026-08-03
-   on the artwork that shipped that day, uncompressed off a server that does not
-   gzip: 4,798,744 bytes over 20 requests, 3,328,598 of them the mp4 — 69 %. The
-   share the gate withholds went UP with the better loop, which is the argument
-   for the gate and not against it. The markup answers
-   that door now: the source is a <source> gated on (prefers-reduced-motion:
-   no-preference), which is the selection algorithm rather than a hint to it,
-   so under `reduce` nothing is requested and nothing is decoded. `preload`
-   was not the fix and looks like it should be — autoplay overrides it,
-   measured. → patterns/landing-page.html, scripts/check-hero-video.py
-
-   The reader's own switch still pays both costs, and that is correct rather
-   than an oversight: it exists for readers who did NOT set the preference, so
-   the loop has to be there to be switched off, and by the time a checkbox is
-   ticked selection happened long ago. The media gate answers the door that was
-   opened before the page was laid out. The other one has a person standing in
-   it.
-
-   The switch reads FIRST in the markup so these sibling selectors can reach
-   both media elements. Keep it there.
-
-   AND IT SITS BESIDE .cf-hero__media RATHER THAN INSIDE IT, which is the one
-   thing about its placement that is load-bearing rather than convenient. The
-   media box is `position: absolute; z-index: 0` — a STACKING CONTEXT, and
-   deliberately so: the note over .cf-hero__media::after banks on it, "below
-   .cf-hero__body's z-index 1 by being in the media's box at all, so no
-   stacking order has to be stated for the type". That seal is right for the
-   artwork and the scrim. It is wrong for a control, and it does not ask which
-   it is holding down. Inside the media box the plate's own `z-index` ranks it
-   only against the video and the scrim; against anything outside it the whole
-   subtree is one layer at 0, under the type at 1, and no number written here
-   can lift it.
-
-   The type has no background, so nothing looked wrong. What was wrong was the
-   hit test. .cf-hero__body is `width: fit-content` sized to the LONGEST line
-   the headline sets, and the h1's box therefore runs the full width of that
-   column on every line — including the trailing emptiness after the short
-   ones. Wherever that box reaches the plate, the plate is under it and the h1
-   takes the click. Measured on the landing page, elementFromPoint at the
-   plate's centre and at both of its diagonal corners:
-
-     375 x 812   h1.cf-hero__title   h1.cf-hero__title   h1.cf-hero__title
-     414 x 896   label.cf-hero__still  (own)  ...  and clear at every width above
-
-   375 is where it binds because that is where the hero runs out of height:
-   min(92vh, 56rem, 100vh - banner) leaves 478.5 px for ~473 px of content, the
-   flex column stops being bottom-slack, and the headline climbs to y 84 —
-   through the plate's band at 96–136. Above 414 the body starts at 179 and the
-   two boxes never meet. So the one viewport where this control is unreachable
-   by pointer is the phone, and this control is WCAG 2.2.2 (level A): the
-   mechanism over a 12 s loop that repeats forever. The checkbox kept working —
-   focus is not hit-testing — so a keyboard reader could always pause the loop
-   and a touch reader never could.
-
-   Out here the plate and its input are children of .cf-hero, which is
-   `position: relative` with `z-index: auto` and so establishes no context of
-   its own (`overflow: clip` does not make one). Control and type therefore
-   rank against each other directly, at 2 against 1, and the artwork keeps its
-   seal at 0 with nothing in it that has to escape. The geometry does not move:
-   absolute positioning resolves against the padding box either way, and
-   .cf-hero__media is `inset: 0` on that same box — measured identical, 96 px
-   from the top at 375 and 106 at 1440, before and after.
-
-   The sibling selectors pay one hop for it: the media elements are no longer
-   the switch's own siblings, so the two rules below reach through
-   .cf-hero__media to them. Everything else about the mechanism is unchanged —
-   still no script, still working with JS off.
-   → scripts/check-pointer-reach.py
-   -------------------------------------------------------------------------- */
-.cf-hero__media img { display: none; }
-.cf-hero__still-toggle:checked ~ .cf-hero__media video { display: none; }
-.cf-hero__still-toggle:checked ~ .cf-hero__media img   { display: block; }
-
-.cf-hero { --hero-still-top: calc(var(--nav-height) + var(--space-4)); }
-
-/* The input is not `.visually-hidden`, and that is a fix rather than a style.
-   The hero is pulled up by the nav's height, so its media box starts ABOVE the
-   top of the document — and a 1 px clipped input pinned to that box's origin is
-   off-screen. Chromium scrolls a focused element into view, so tabbing to the
-   switch yanked the page upward before the plate the reader is aiming at had
-   been drawn. The input therefore occupies exactly the plate's box, transparent
-   and not hit-testable: focus lands where the control is, the label takes every
-   click, and the accessible checkbox is still a real checkbox. */
-.cf-hero__still-toggle {
-  position: absolute;
-  /* 2, not 1, and against .cf-hero__body's 1 — see the block header. The input
-     is not hit-testable, so this rank is only what keeps it in the same layer
-     as the plate it has to stay under. */
-  z-index: 2;
-  top: var(--hero-still-top);
-  right: var(--column-inset);
-  width: 2rem;
-  height: 2rem;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-/* An opaque plate, not glass. The token file allows exactly two blurred layers
-   on a page and both are already spent here — the navigation band and the hero
-   button — so this control takes the opaque material layer instead. Black also
-   holds its own contrast against whatever frame of the artwork is underneath it,
-   which a translucent plate over a moving image cannot promise.
-
-   IT IS THE PAGE'S QUIETEST BLACK PLATE AND IT USED TO BE ITS LOUDEST. The
-   contour was --border-strong, which under data-theme="inverse" resolves to
-   rgba(255,255,255,0.72) — every other black plate on this page carries
-   --border-inverse at 0.18, and that is not a near miss, it is four times the
-   weight. .cf-nav__list and .cf-nav__toggle both stand on this same hero, over
-   this same loop, in this same top band, and both are drawn at 0.18. The one
-   optional control on the page was the only thing outlined at 0.72, so a
-   secondary switch was the hardest-edged object in the picture and the
-   MENÜ button 12 px above it — the primary control — was softer than the
-   switch beside it.
-
-   What made 0.72 look necessary is that the plate has to be findable over
-   artwork it does not own. It already is, and by its fill rather than by its
-   edge. Measured off the shipping render, the 24 px band immediately outside
-   the plate: mean rgb(162,162,162) at 1440 x 900 and rgb(176,176,175) at
-   375 x 812, which puts the black plate at 8.23:1 and 9.68:1 against its own
-   surroundings before the contour is drawn at all. The darkest single pixel
-   in that band at 1440 still leaves 4.69:1. A contour on top of eight-to-one
-   is not doing the separating; it is only stating the edge, which is the job
-   0.18 is the token for.
-
-   Size follows the same argument. The plate was 2.5rem against the nav
-   furniture's 44 px — the same rank, near enough, for a control that is
-   subordinate to it. At 2rem it reads as subordinate and still clears
-   WCAG 2.5.8's 24 px target floor with 8 px to spare.
-   → the Notion row asked for "classy und dezent an rand" */
-.cf-hero__still {
-  position: absolute;
-  /* Above .cf-hero__body's 1, which is the whole point of the move out of the
-     media box — the plate has to take the click where the headline's box
-     overlaps it. */
-  z-index: 2;
-  top: var(--hero-still-top);
-  right: var(--column-inset);
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: var(--stroke-1) solid var(--border-inverse);
-  border-radius: var(--radius-sm);
-  /* Both resolve against data-theme="inverse" on the label itself: black plate,
-     white contour, white marks, lime focus ring — the same flip the footer and
-     the dark button already take. --border-inverse is declared once, at :root,
-     and is already white — it does not flip, which is why the nav's plates and
-     this one can share it across the two themes. */
-  background: var(--surface-base);
-  color: var(--text-primary);
-  cursor: pointer;
-  /* The control acknowledging a pointer, which is --duration-fast by doctrine.
-     Nothing here is light crossing a surface. */
-  transition: background var(--duration-fast) var(--ease-standard),
-              border-color var(--duration-fast) var(--ease-standard);
-}
-/* The plate is already black, so hover lifts rather than deepens — there is
-   nothing under black to go to. Same move as .cf-btn--solid. */
-/* The input carries the focus, the label carries both the ring and the lift —
-   the ring says where the reader is, the lift says the plate is a control. */
-.cf-hero__still:hover,
-.cf-hero__still-toggle:focus-visible ~ .cf-hero__still { background: var(--surface-raised); }
-/* --focus-ring RESOLVES TO LIME HERE, because the label carries
-   data-theme="inverse" — and the label stands on the hero. Measured against
-   the poster, worst of eight edges sampled: 1.18:1 at 375, 1.15 at 768,
-   1.00 at 1280, 1.01 at 1440. The 1.00 is not a rounding: at 1280 the plate's
-   top-right corner sits over the artwork's lime passage and the ring is
-   rgb(225,255,0) against rgb(225,254,99). The one control WCAG 2.2.2 asks
-   this page for, and on a wide screen a keyboard reader cannot see where they
-   are on it.
-
-   The plate is black (--surface-base under inverse, lifted to
-   --surface-raised on focus), so the black inner ring is invisible against
-   the plate and that is the point: what it buys is the black/lime boundary at
-   2 px, 18.51:1, internal to the indicator and out of the video's reach. Same
-   two-tone construction as .cf-btn--glass and .cf-nav, and for the same
-   reason — a single tone over an artwork has nothing it can guarantee.
-   → scripts/check-focus-ring-edge.py */
-.cf-hero__still-toggle:focus-visible ~ .cf-hero__still {
-  outline: var(--stroke-2) solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 var(--stroke-2) var(--cf-schwarz);
-}
-.cf-hero__still-mark {
-  /* Half the plate, as it was at 2.5rem/1.25rem — the mark keeps its share of
-     the box rather than staying 20 px inside a box that shrank around it. */
-  width: 1rem;
-  height: 1rem;
-  stroke: currentColor;
-  stroke-width: var(--stroke-1);
-  /* Contour before fill: both marks are drawn, not filled — the same rule the
-     icon set and the illustrations hold to. */
-  fill: none;
-}
-/* Each mark names the NEXT action, so the pair swaps with the state: bars while
-   the loop runs, the triangle once it has stopped. */
-.cf-hero__still-mark--play { display: none; }
-.cf-hero__still-toggle:checked ~ .cf-hero__still .cf-hero__still-mark--pause { display: none; }
-.cf-hero__still-toggle:checked ~ .cf-hero__still .cf-hero__still-mark--play  { display: block; }
-
-/* LAST, and that is the whole reason it is down here rather than up with the
-   two ~ rules it belongs to. `display: none` on .cf-hero__still has to beat the
-   `display: grid` above it, and both selectors weigh (0,1,0) — a media query
-   adds nothing to specificity, so above the plate's own rule this block lost
-   silently and the control stayed on screen with nothing left for it to switch.
-   Caught in the browser, not read off the cascade.
-
-   AND PRINT TAKES THE SAME ARM, because print is the other state where nothing
-   is moving. Paper cannot loop twelve seconds of artwork, so what a printed
-   hero was getting was whichever frame the decoder happened to be holding when
-   the sheet was composed — a different picture every time the same page is
-   printed — under a 40 x 40 black plate carrying a pause glyph for a loop that
-   is not running. The still is the authored frame and the one this system
-   already publishes contrast figures against; the switch is a control, and a
-   control on paper is ink that does nothing. Both answers are already written
-   here, so print joins the query rather than restating it.
-
-   AND (scripting: none) IS THE THIRD ARM, FOR A REASON NEITHER OF THE OTHER
-   TWO WOULD HAVE FOUND. Nothing on this page carries a `controls` attribute,
-   so nobody expects a media UI — but the HTML standard says the user agent
-   should expose one anyway "if scripting is disabled for the media element",
-   and every engine does. Photographed at 1440 x 900 with JavaScript off, on
-   the shipped page: a scrub track across the full width of the hero at y 781,
-   a 0:00 readout at x 60 sitting on the kicker's own baseline, the button
-   cluster at x 1320-1420, and a loading arc over the middle of the artwork at
-   735, 400. With scripting on, that strip is clean. It is the front door, in
-   the one tier a developer never browses in, under a video that is
-   aria-hidden, muted, looping and decorative — and beside a pause control this
-   page already draws itself, in the system's own language, out of a checkbox
-   and two ~ selectors that need no script at all.
-
-   The UA chrome cannot be styled away without !important — Chromium's own
-   sheet carries one on ::-webkit-media-controls, and there are none in this
-   system — and a vendor pseudo-element would answer one engine. So the answer
-   is the one already written three lines down: no video box, no controls. A
-   reader with scripting off gets the authored still, which is exactly what the
-   reduced-motion reader and the printed sheet get, and the switch goes with it
-   for the reason stated above — nothing is moving, so there is nothing to
-   switch. The <source> on patterns/landing-page.html carries the matching
-   `and (scripting: enabled)`, so the 3,328,598 bytes are not fetched either:
-   the same two-part answer, the media gate for the bytes and this query for
-   the paint, that the note over .cf-hero__media spells out for reduce.
-   → scripts/check-media-controls.py */
-@media print, (prefers-reduced-motion: reduce), (scripting: none) {
-  .cf-hero__media video { display: none; }
-  .cf-hero__media img   { display: block; }
-  /* Nothing is moving, so there is nothing to switch off. The control is not
-     merely hidden — it is removed, because a switch whose state cannot change
-     what the reader sees is worse than no switch at all. */
-  .cf-hero__still-toggle,
-  .cf-hero__still { display: none; }
-}
-
-@media (max-width: 48.75rem) {
-  /* The navigation is full-bleed at this width and the headline climbs, so the
-     control tucks a rung closer under the bar. One custom property moves both
-     the plate and the input that has to stay under it — declared on .cf-hero
-     rather than .cf-hero__media since the pair left the media box; both are
-     still inside it, so both still inherit. */
-  .cf-hero { --hero-still-top: calc(var(--nav-height) + var(--space-3)); }
-}
-
-/* --------------------------------------------------------------------------
    PINNED TRACK — the stage the big pages scrub their builds on
    A track of (steps × 1.6 + 1) viewports with one sticky stage: an index of
    marks at the top, a progress hairline at the bottom, and each step owning
@@ -15713,7 +15417,7 @@ a.cf-calendar__day > time,
   /* WITHDRAWN. Each of these is an affordance rather than content — a thing
      whose whole purpose is to be operated — and on a sheet it cannot be
      operated. So it is not faint, it is absent: the standard this file already
-     holds .cf-hero__still-toggle to, "a switch whose state cannot change what
+     holds .cf-hero__still to, "a switch whose state cannot change what
      the reader sees is worse than no switch at all".
 
      .cf-nav is 84 px of black plate and seven links you cannot click, at the

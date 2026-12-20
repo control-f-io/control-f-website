@@ -79,9 +79,8 @@ EXEMPT_WITHDRAWN = {
     # register table, which is where the register check would look.
     ".cf-consent",
     "dialog",
-    ".cf-hero__still-toggle",
     ".cf-hero__still",
-    ".cf-hero__media video",
+    ".cf-hero__media canvas",
     ".cf-stream__text",
     ".cf-stream__caret",
     ".cf-btn:not(.cf-btn--glass)[aria-busy=\"true\"]::after",

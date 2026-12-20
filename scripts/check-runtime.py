@@ -75,27 +75,10 @@ every hour, and the classes above are precisely the ones a routine ships
 without noticing, because they are invisible in every diff and every file
 read.
 
-THE HERO VIDEO WAS THIS GATE'S ONE HONEST LIMITATION AND IS NOW ITS ONE
-BROWSER-DEPENDENT ONE. This paragraph used to read "the hero video cannot be
-*played* under this gate, because Playwright's Chromium ships no H.264
-decoder — hero-abstract-art.mp4 sits at readyState 0 with no error and no
-console entry there." That is true of some runners and false of others.
-Measured on patterns/landing-page.html, default visit, three loads per build,
-the same page and the same file:
-
-    Chromium 141.0.7390.37  (Playwright build 1194)   net 3  ready 0  paused
-    Chromium 151.0.7922.34  (Playwright build 1234)   net 1  ready 4  playing
-
-So the decoder arrived somewhere between the two, and the newer build is what
-`playwright install chromium` fetches for CI today. On it the loop really runs
-here, which means the MOTION class's "a <video> is playing under reduce" has
-stopped passing vacuously: under reduce the `<source media>` selects nothing,
-currentSrc stays empty, only hero-poster.jpg is requested and the element is
-`display: none` behind its sibling <img> — measured, not assumed. Playback
-beyond that is still check-hero-video.py's, as far as a file allows.
-
-What the OLDER build leaves behind is an abandoned request, and that is the
-case the note over `on_request_failed` is written against.
+The WebGL hero draws via requestAnimationFrame, outside the Web Animations
+API. Under reduced motion the browser must show its poster alone and skip
+both the renderer module and compressed scene. check-hero-video.py covers
+the markup, scene format and CSS, including any future video sources.
 
 HOW IT CHECKS. The repository root is served over HTTP in-process (the pages
 refuse file:// — module scripts and fetch would too) and headless Chromium
@@ -258,19 +241,20 @@ COLLECTOR = """
   const running = document.getAnimations().filter(a => a.playState === 'running').length;
   const playingVideo = Array.from(document.querySelectorAll('video'))
     .some(v => !v.paused && !v.ended);
-  // NOT PLAYING IS THE WEAKER HALF OF WHAT THE HERO PROMISES. A paused loop
-  // still costs the reader who asked for reduce the whole file, and "paused"
-  // is also what a browser with no decoder for it reports — so on such a
-  // runner the check above passes whether the page withheld the loop or sent
-  // it. currentSrc is the half that is decided by resource selection rather
-  // than by codecs: a <source> whose media does not match is skipped, and a
-  // <video> that selected nothing reports the empty string on every browser.
-  // Empty here is the measured state of the hero under reduce, and it is the
-  // sentence foundations/motion.html writes — "only the still is shown, and
-  // only the still is fetched" — asserted rather than restated.
+  // A paused video can still download. Check source selection too.
   const sourcedVideo = Array.from(document.querySelectorAll('video'))
     .filter(v => v.currentSrc).length;
-  return { dupes, running, playingVideo, sourcedVideo };
+  // Canvas draws are outside document.getAnimations(). Check the scene
+  // downloads as well as the presentation the reduced-motion reader gets.
+  const hero = document.querySelector('.cf-hero');
+  const visible = el => el && el.checkVisibility({ visibilityProperty: true });
+  const poster = hero?.querySelector('.cf-hero__media img');
+  const canvas = hero?.querySelector('canvas');
+  const button = hero?.querySelector('.cf-hero__still');
+  const stillHero = !hero || (poster?.naturalWidth > 0 && visible(poster) &&
+      !visible(canvas) && !visible(button) && !hero.hasAttribute('data-animated'));
+  const animatedHero = !hero || (hero.hasAttribute('data-animated') && visible(canvas) && visible(button));
+  return { dupes, running, playingVideo, sourcedVideo, stillHero, animatedHero };
 }
 """
 
@@ -372,14 +356,17 @@ def serve():
 
 
 def launch(playwright_ctx):
+    # Headless shell otherwise copies every WebGL frame back to the CPU,
+    # reporting a ReadPixels stall even on a canvas that only calls clear().
+    args = ["--enable-gpu"]
     try:
-        return playwright_ctx.chromium.launch()
+        return playwright_ctx.chromium.launch(args=args)
     except Exception:
         pass
     for candidate in BROWSER_CANDIDATES:
         if candidate and Path(candidate).exists():
             try:
-                return playwright_ctx.chromium.launch(executable_path=candidate)
+                return playwright_ctx.chromium.launch(executable_path=candidate, args=args)
             except Exception:
                 continue
     return None
@@ -405,43 +392,8 @@ def visit(browser, url, reduced, verbose, rel):
             if m.type in ("error", "warning") else None)
     page.on("pageerror", lambda e: events.append(("pageerror", str(e))))
 
-    # A REQUEST THE SERVER ANSWERED AND THE PAGE THEN WALKED AWAY FROM IS NOT A
-    # DEAD REQUEST, and telling the two apart is what keeps this class from
-    # being a property of the runner's codec licence rather than of the page.
-    #
-    # THE CASE. The hero's <video> is the only element in the tree that can
-    # abandon a resource it has already been given. On a Chromium with no H.264
-    # decoder the media element runs the resource selection algorithm, is handed
-    # the file, finds nothing it can play, and gives up — and giving up cancels
-    # the fetch that is still running. Measured on patterns/landing-page.html,
-    # three loads, deterministic on both binaries of build 1194:
-    #
-    #     request   GET hero-abstract-art.mp4    Range: bytes=0-
-    #     response  200                          the whole file, served
-    #     then      net::ERR_ABORTED             networkState 3, readyState 0,
-    #                                            video.error null
-    #
-    # networkState 3 is NETWORK_NO_SOURCE: no candidate was usable. Nothing
-    # about that is a fault of the page — it is the codec-less browser reaching
-    # the poster fallback the hero is designed around — and on build 1234 the
-    # same page produces no failed request at all, because there the file plays.
-    # A gate that is red on one runner and green on the next teaches every
-    # routine to read past it, which costs more than the class is worth.
-    #
-    # THE RULE IS THE DISTINCTION, NOT THE FILENAME. Nothing here names the
-    # video, the media type or the URL: an ERR_ABORTED whose request carries a
-    # response below 400 had its bytes delivered, so whatever else went wrong,
-    # the resource arrived. ERR_ABORTED with NO response — cancelled before any
-    # header, blocked, or refused — is still a finding, and so is every other
-    # failure code.
-    #
-    # AND IT TAKES NOTHING OFF THE CLASS'S TEETH, because a missing file never
-    # arrives here in the first place. Measured against this same server, with
-    # an <img> and a <video> pointed at files that do not exist: both produced
-    # `http-404` response events and NO requestfailed at all. The proven-failing
-    # instance this class was built on — "a poster pointing at a file that is
-    # not there" — is held entirely by the 4xx handler below, which this does
-    # not touch.
+    # Browsers can abandon a partially fetched resource, e.g. an unsupported
+    # codec. Ignore that cancellation only after a successful HTTP response.
     def on_request_failed(request):
         failure = request.failure or ""
         if failure == "net::ERR_ABORTED":
@@ -454,6 +406,9 @@ def visit(browser, url, reduced, verbose, rel):
         events.append(("requestfailed", "%s :: %s" % (request.url, failure)))
 
     page.on("requestfailed", on_request_failed)
+    if reduced:
+        page.on("request", lambda r: events.append(("MOTION: fetched hero animation", r.url))
+                if "/network-procedural." in r.url else None)
     page.on("response", lambda r: events.append(("http-%d" % r.status, r.url))
             if r.status >= 400 else None)
 
@@ -468,6 +423,13 @@ def visit(browser, url, reduced, verbose, rel):
             clocks = page.evaluate(SCROLL_WATCHING, SCROLL_STEPS_MAX)
         page.wait_for_timeout(SETTLE_MS)
         state = page.evaluate(COLLECTOR)
+        if not reduced and not state["animatedHero"]:
+            # A browser without WebGL 2 or gzip streams gets the same still.
+            supported = page.evaluate("!!(window.DecompressionStream && "
+                                      "document.createElement('canvas').getContext('webgl2'))")
+            if supported or not state["stillHero"]:
+                findings.append((rel, mode, "MOTION: expected the hero canvas and pause button "
+                                 "or a working poster on unsupported browsers"))
     except Exception as exc:
         findings.append((rel, mode, "the visit itself failed: %s" % exc))
         context.close()
@@ -483,6 +445,8 @@ def visit(browser, url, reduced, verbose, rel):
                         % state["running"]))
     if reduced and state["playingVideo"]:
         findings.append((rel, mode, "MOTION: a <video> is playing under prefers-reduced-motion: reduce"))
+    if reduced and not state["stillHero"]:
+        findings.append((rel, mode, "MOTION: expected the hero poster alone under reduced motion"))
     if reduced and state["sourcedVideo"]:
         findings.append((rel, mode,
                          "MOTION: %d <video> element(s) selected a source under "

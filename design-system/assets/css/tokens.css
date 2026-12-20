@@ -455,7 +455,9 @@
      height is what you see. Move the hero, restyle the wash, put this on a
      dark page — the dissolve still lands.
 
-     THE READING SCRIM. The hero sets black display type, a black hairline
+     THE READING SCRIM. Measurements for the original video follow. For the
+     procedural network and the current text, see scripts/check-hero-contrast.py.
+     The hero sets black display type, a black hairline
      and a 12 px mono line over a loop nobody controls the frames of.
      Sampled off the rendered page in the text column, the artwork behind
      the headline reaches rgb(48,55,59) — 1.74:1 against black — and behind
@@ -575,11 +577,10 @@
      4.46:1 at 1280 but only 3.58:1 at 768 — the same column and the same
      artwork, failed by a shorter gradient line.
 
-     min(39rem, 62 %) rather than 39rem flat, because on a phone the line is
-     623 px end to end and a 624 px plateau would lay a flat 42 % sheet over
-     the entire picture. Below about 1000 px of gradient line the percentage
-     wins and the artwork keeps its top corner. The falloff is the plateau
-     again, doubled — the scrim is out at twice the distance it is full.
+     The longer English headline needs the tint a little farther to the right
+     on tablets. Keep the desktop opacity and extend the reach to 42rem.
+     On narrow screens the scrim fades in from the top. The bottom dissolve
+     remains the same for the canvas and the poster.
      ------------------------------------------------------------------ */
   --dissolve-start: 74.4%;
   --hero-dissolve: linear-gradient(180deg,
@@ -607,7 +608,7 @@
      100 %, because a percentage inside a gradient stop is a percentage of the
      LINE — the trap the note above is about. It is zero at and below 1438.2,
      so nothing at or under the 1440 frame moves. */
-  --scrim-reach: calc(min(39rem, 62%)
+  --scrim-reach: calc(min(42rem, 65%)
                       + 0.8944 * max(0px, (100vw - var(--container-max)) / 2
                                           - var(--gutter)));
   /* How deep the scrim is across the plateau. A token rather than a literal
@@ -1664,26 +1665,8 @@
        48.75rem / 780   nav collapses to a toggle; the accordion loses its
                         indent; the footer CTA folds
        56.25rem / 900   the page-header figure is dropped; the consent
-                        banner goes single column; the hero action drops into
-                        the flow, and the hero's reading scrim goes to
-                        --scrim-depth 0.54 — the same reflow that moves the
-                        action is what puts the artwork's dark band under the
-                        kicker.
-
-                        THE HERO ACTION MOVED HERE FROM 48.75rem ABOVE, and
-                        the move is the reason to read this row twice. It was
-                        folded with the nav because it was written with the
-                        nav, and 48.75rem measures the NAV's links — nothing
-                        about the hero's own bottom row. The action floats at
-                        the column inset over a kicker that is
-                        `width: fit-content` on the same band, and between the
-                        two numbers the kicker's last words sat under the
-                        glass: 70 px of them at a 16 px default, 109 px at a
-                        24 px one, across a band that widens with the reader's
-                        type because the kicker is rem and the gutter is vw.
-                        A second consumer for an existing number, not a second
-                        number — the way 44rem carries .grid--early and 48rem
-                        carries .cf-logo-wall. → components.css .cf-hero__action
+                        banner goes single column; the hero controls move below
+                        the copy and the reading scrim reaches 58% opacity.
        51.25rem / 820   the Über uns values section takes its pinned,
                         scroll-scrubbed form. Below it the values stack and
                         read straight through. THIS ENTRY IS THE FOURTH TIME
@@ -2760,7 +2743,8 @@
   --feedback-error: #F2B8B5;
 }
 
-/* THE SCRIM GOES DEEPER ON A NARROW HERO, and the reason is the cover crop.
+/* THE SCRIM GOES DEEPER ON A NARROW HERO. The original measurements below
+   record how the threshold was chosen for the video.
    The reach fixed the width axis — the plateau follows the column now — but
    the reach is a horizontal displacement and its own register is widths only,
    in as many words: "heights are irrelevant to the reach". They are not
@@ -2840,7 +2824,13 @@
    check-hero-scrim.py objects to this number going down and not up.
    → scripts/check-hero-contrast.py */
 @media (max-width: 56.25rem) {
-  :root { --scrim-depth: 0.54; }
+  :root {
+    /* The supporting text spans the width above the controls. Gradually
+       introduce its tint, leaving the artwork clear at the top. */
+    --scrim-depth: 0.58;
+    --scrim-reach: 77%;
+    --scrim-rise: 28%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,86 +1,10 @@
 #!/usr/bin/env python3
-"""The still a reader is handed instead of the loop may not be the worst copy of it.
+"""Check JPEG quality for the hero fallback and any HTML video posters.
 
-The hero carries a 12-second H.264 loop and one JPEG standing in for it. That
-JPEG is not a placeholder in any sense the reader would recognise:
-
-  - it is what every browser paints before the first frame decodes, so it is
-    the landing page's largest paint and usually its LCP element;
-  - it is the ONLY artwork a `prefers-reduced-motion` reader is ever shown, by
-    the gate check-hero-video.py exists to hold — the loop is not merely hidden
-    from them, it is never requested;
-  - it is what the pause switch (foundations/motion.html, WCAG 2.2.2) leaves on
-    the screen for as long as the reader wants it there.
-
-Three of the site's own audiences see the still and not the loop, and the still
-was the least carefully encoded file in the hero.
-
-WHAT WAS MEASURED, on the artwork that shipped 2026-08-03. Decode the loop's
-frame 0 and compare the shipped poster against it — the frame it stands for:
-
-    shipped hero-poster.jpg        83,847 bytes   4:2:0   38.26 dB
-    frame 0 vs frame 1 of the loop         --       --    42.34 dB
-
-The poster's own error was LARGER than a whole frame of the animation. Handed
-that still, the reader is not looking at the moment the video begins on; they
-are looking at something further from it than the next frame is.
-
-And it was not a budget: re-cutting the same frame at the same byte count is
-better than what shipped, because the bytes were being spent on a 4:2:0 chroma
-plane the artwork cannot afford — it is grey planes separated by lime and blue
-EDGES, and 4:2:0 keeps one chroma sample per 2 x 2 pixels of exactly those.
-
-    same frame, q76 4:2:0          83,010 bytes   4:2:0   41.98 dB   (+3.7)
-    same frame, q85 4:4:4         146,447 bytes   4:4:4   46.37 dB   (+8.1)
-
-What ships now is the second line: 46.37 dB is comfortably inside one frame of
-the loop's own motion, so the still and the first painted frame agree, and the
-handover from poster to video is not a visible correction. It costs 62,600
-bytes on a page that transfers 4.8 MB, and for the reduced-motion reader — the
-one who sees nothing else — it is the whole of the artwork budget, against the
-3,328,598 bytes of loop the gate spares them.
-
-WHY A SCRIPT. Nothing about a re-compressed poster is visible in a diff, in a
-screenshot at review size, or in any check that existed: the page renders, the
-image is the right picture at the right dimensions, and check-image-scale.py —
-the only other check that opens a raster — reads dimensions and is right to,
-because a pixel count is what its own invariant is about. The failure here is
-one level down, in how those pixels were quantised, and the first tool that
-re-saves this file will default to 4:2:0 at whatever quality it likes and no
-number anywhere will move.
-
-WHAT IT CHECKS, on every poster referenced by a <video> under design-system/:
-
-  4:4:4          every component's sampling factors are 1 x 1. A subsampled
-                 chroma plane is a decision about coloured edges, and this
-                 artwork is coloured edges.
-  quantisation   the mean of each quantisation table is not ABOVE the value
-                 the file ships at. Larger entries are coarser steps, so this
-                 is a ceiling on how much can be thrown away, not a target.
-                 The mean rather than the table itself, because two encoders
-                 at the same quality write different tables and only the
-                 severity is comparable.
-  the still      the <img> that stands in when the video is display:none
-                 points at the same file as the poster attribute. Two files
-                 would be two encodes and one of them would drift.
-
-WHAT IT CANNOT CHECK, and this is the reason the numbers above are recorded in
-prose. The invariant that matters is "the poster is frame 0 of the loop", and
-verifying it costs an H.264 decoder. Chromium in this CI ships none (see
-check-hero-scrim.py, which gave up the same way), so what runs every commit is
-the ENCODER SETTINGS the measurement was taken under. To regenerate the file:
-
-    ffmpeg -i design-system/assets/video/hero-abstract-art.mp4 \\
-           -vf "select=eq(n\\,0)" -vframes 1 -pix_fmt rgb24 frame0.png
-    # Pillow: save(quality=85, subsampling=0, optimize=True, progressive=True)
-
-SCOPE is design-system/ and nothing above it. The root generation carries the
-same file — there is one copy of every image in the repository, and
-build-site.py rewrites the path and not the asset — so checking it twice would
-be checking it twice.
-
-    python3 scripts/check-hero-poster.py       # check, exit 1 on a failure
-    python3 scripts/check-hero-poster.py -v    # print every poster's figures
+Capture the square canvas immediately after draw(0, 0), before compositing
+the site's scrim and mask. Save the RGB image with Pillow at quality=85,
+subsampling=0, optimize=True, progressive=True. The first frame and still
+then share the same crop, including in portrait orientation.
 """
 
 import argparse
@@ -103,6 +27,7 @@ QUANT_CEILING = {0: 17.33, 1: 26.03}
 SOF = tuple(m for m in range(0xC0, 0xD0) if m not in (0xC4, 0xC8, 0xCC))
 
 VIDEO = re.compile(r"<video\b[^>]*>", re.S)
+HERO = re.compile(r'<div class="cf-hero__media"[^>]*>(.*?)</div>', re.S)
 IMG = re.compile(r"<img\b[^>]*>", re.S)
 ATTR = re.compile(r'(\w[\w:-]*)\s*=\s*"([^"]*)"')
 
@@ -157,6 +82,12 @@ def posters():
     out = []
     for page in sorted(SCOPE.rglob("*.html")):
         text = page.read_text(encoding="utf-8")
+        if page.name == "landing-page.html":
+            hero = HERO.search(text)
+            img = IMG.search(hero[1]) if hero else None
+            src = dict(ATTR.findall(img[0])).get("src") if img else None
+            line = text.count("\n", 0, hero.start()) + 1 if hero else 1
+            out.append((page, line, src, src))
         for tag in VIDEO.finditer(text):
             attrs = dict(ATTR.findall(tag.group(0)))
             if "poster" not in attrs:
@@ -177,8 +108,11 @@ def main():
     findings, seen = [], []
     for page, line, poster, still in posters():
         rel = page.relative_to(ROOT)
+        if not poster:
+            findings.append((rel, line, "hero is missing its fallback <img>"))
+            continue
         path = (page.parent / poster).resolve()
-        if not path.exists():
+        if not path.is_file():
             findings.append((rel, line, "poster %s does not exist" % poster))
             continue
         if still != poster:
@@ -187,6 +121,8 @@ def main():
                              "%r — one file or they drift apart" % (still, poster)))
         facts = jpeg_facts(path)
         if facts is None:
+            if path.suffix.lower() in (".jpg", ".jpeg"):
+                findings.append((rel, line, "%s is not a JPEG" % poster))
             continue                        # not a JPEG; nothing here applies
         sampling, tables = facts
         if any(f != (1, 1) for f in sampling):

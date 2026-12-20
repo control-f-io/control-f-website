@@ -1841,7 +1841,7 @@ python3 scripts/check-iso-motion.py</pre>
       forever, so those are switched off by hand in <code>components.css</code>. The whole
       isometric assembly is wrapped in
       <code>@media screen and (prefers-reduced-motion: no-preference)</code>.
-      The hero swaps its loop for the poster:
+      The hero keeps its first frame in place:
     </p>
     <div class="docs-note">
       <strong>The preference is a default, not the mechanism.</strong> Everything on this
@@ -1850,18 +1850,14 @@ python3 scripts/check-iso-motion.py</pre>
       <a href="#hero">Hero artwork</a> for the one place in this system where that
       distinction is a conformance requirement rather than a nicety.
     </div>
-    <pre class="docs-code">.cf-hero__media img { <span class="attr">display</span>: <span class="val">none</span>; }
-<span class="tag">@media</span> (<span class="attr">prefers-reduced-motion</span>: <span class="val">reduce</span>) {
-  .cf-hero__media video { <span class="attr">display</span>: <span class="val">none</span>; }
-  .cf-hero__media img   { <span class="attr">display</span>: <span class="val">block</span>; } <span class="com">/* still frame instead */</span>
+    <pre class="docs-code"><span class="tag">@media</span> print, (<span class="attr">prefers-reduced-motion</span>: <span class="val">reduce</span>), (scripting: none) {
+  .cf-hero__media canvas,
+  .cf-hero__still { <span class="attr">display</span>: <span class="val">none</span>; }
 }</pre>
     <p>
-      This means the hero needs both elements in the markup — a <code>&lt;video&gt;</code>
-      with its <code>poster</code>, and an <code>&lt;img&gt;</code> of the same frame.
-      <code>poster</code> alone is not enough: it disappears with the video. And hiding is
-      only half of it: a hidden video still downloads, so the file sits on a
-      <code>&lt;source media="(prefers-reduced-motion: no-preference)"&gt;</code> and is never
-      requested by a reader who has asked for the still. → <a href="#hero">Hero artwork</a>
+      When a reader requests reduced motion, <code>cf-hero.js</code> skips the renderer
+      and scene downloads. Changing that preference while the page is open also stops
+      the drawing loop. → <a href="#hero">Hero artwork</a>
     </p>
 
     <h3>Three ways to get the finished object</h3>
@@ -2151,131 +2147,41 @@ python3 scripts/check-iso-motion.py</pre>
   <section class="docs-section" id="hero">
     <h2>Hero artwork</h2>
     <p>
-      The landing page hero runs an isometric loop
-      (<code>assets/video/hero-abstract-art.mp4</code>): slowly shifting planes in CF-Grau with
-      lime edges. It ships as a 1440&nbsp;×&nbsp;1440 square — the media box covers with it, so
-      the crop, not the file, decides what is on screen — 12&nbsp;s at 30&nbsp;fps, H.264 High,
-      <strong>no audio track at all</strong> rather than a silent one, and <code>faststart</code>,
-      so the first frames decode before the file has finished arriving. Rules for embedding it:
-    </p>
-    <ul>
-      <li><code>muted</code>, <code>loop</code>, <code>playsinline</code>, <code>autoplay</code> — never with sound.</li>
-      <li>A <code>poster</code> with the first frame, so the hero is there immediately —
-        cut from frame&nbsp;0 and saved <strong>4:4:4</strong>. Three audiences see the
-        still and not the loop (first paint, reduced motion, the pause switch), and at
-        4:2:0 the file that shipped sat 38.26&nbsp;dB from the frame it stands for, which
-        is further from it than the next frame of the loop is.
-        → <code>scripts/check-hero-poster.py</code></li>
-      <li>An <code>&lt;img&gt;</code> of the same frame in the markup, because <code>poster</code>
-        disappears with the video.</li>
-      <li>The file on a <code>&lt;source&gt;</code> whose <code>media</code> is
-        <code>(prefers-reduced-motion: no-preference)</code>, never on the video's own
-        <code>src</code>. <code>display: none</code> hides a loop and does not stop it loading —
-        measured, the reduced-motion reader was sent the whole file for a frame they never see.
-        A <code>&lt;source&gt;</code> whose <code>media</code> does not match is skipped by
-        resource selection, so <code>currentSrc</code> stays empty and the 3.3 MB is never
-        requested. → <code>scripts/check-hero-video.py</code></li>
-      <li>Under reduced motion, only the still is shown — and only the still is fetched.
-        <strong>That second half is now read off a running page rather than off the
-        markup.</strong> <code>check-hero-video.py</code> proves the <code>media</code>
-        attribute is written; whether resource selection then actually withholds the file
-        is a question a file cannot answer, and “paused” is the wrong thing to ask —
-        a runner with no H.264 decoder reports a paused <code>&lt;video&gt;</code> whether
-        the page withheld the loop or downloaded all 3.3 MB of it. So the reduce pass
-        fails any <code>&lt;video&gt;</code> with a non-empty <code>currentSrc</code>,
-        which is decided by selection and not by codecs and therefore says the same thing
-        on every browser. → <code>scripts/check-runtime.py</code></li>
-      <li><strong>A switch on the page that stops it</strong> — see below.</li>
-      <li>The headline sits <em>on top</em> of the video and needs at least 4.5:1 there — if in doubt, darken the lower half.</li>
-    </ul>
-
-    <h3>The still switch</h3>
-    <p>
-      The loop runs <strong>12 seconds and repeats forever</strong>, behind the headline.
-      That is the exact shape of content <strong>WCAG 2.2.2 Pause, Stop, Hide</strong>
-      (level&nbsp;A) governs: moving, starting automatically, lasting more than five
-      seconds, presented in parallel with other content. The criterion asks for a
-      <em>mechanism</em> the reader can operate. <code>prefers-reduced-motion</code> is not
-      one — it is a sufficient technique for 2.3.3 <em>Animation from Interactions</em>, a
-      different criterion, and it appears nowhere in 2.2.2. <strong>The system had the
-      preference and not the mechanism, so this was a level&nbsp;A failure on the one page
-      that carries video.</strong>
+      The diamond network runs on a WebGL&nbsp;2 canvas behind the headline. The scene
+      repeats every 16&nbsp;seconds at 30&nbsp;fps. Hovering lights individual panels;
+      dragging sends signals through the grid. On touchscreens, vertical swipes scroll
+      the page and pinch gestures zoom it.
     </p>
     <p>
-      The mechanism is a checkbox and two sibling selectors. <strong>No script.</strong>
-      That is not minimalism for its own sake: a scripted control is absent for readers with
-      scripting off, who are disproportionately the readers relying on the mechanism.
-    </p>
-    <pre class="docs-code"><span class="tag">&lt;header</span> <span class="attr">class</span>=<span class="val">"cf-hero"</span><span class="tag">&gt;</span>
-  <span class="com">&lt;!-- first, so the ~ selectors can reach the media box --&gt;</span>
-  <span class="tag">&lt;input</span> <span class="attr">class</span>=<span class="val">"cf-hero__still-toggle"</span> <span class="attr">type</span>=<span class="val">"checkbox"</span> <span class="attr">id</span>=<span class="val">"cf-hero-still"</span><span class="tag">&gt;</span>
-  <span class="tag">&lt;label</span> <span class="attr">class</span>=<span class="val">"cf-hero__still"</span> <span class="attr">for</span>=<span class="val">"cf-hero-still"</span> <span class="attr">data-theme</span>=<span class="val">"inverse"</span><span class="tag">&gt;</span>…<span class="tag">&lt;/label&gt;</span>
-  <span class="tag">&lt;div</span> <span class="attr">class</span>=<span class="val">"cf-hero__media"</span><span class="tag">&gt;</span>
-    <span class="tag">&lt;video</span> … <span class="attr">autoplay muted loop playsinline</span><span class="tag">&gt;&lt;/video&gt;</span>
-    <span class="tag">&lt;img</span> <span class="attr">src</span>=<span class="val">"…/hero-poster.jpg"</span> <span class="attr">alt</span>=<span class="val">""</span><span class="tag">&gt;</span>
-  <span class="tag">&lt;/div&gt;</span>
-<span class="tag">&lt;/header&gt;</span></pre>
-    <pre class="docs-code">.cf-hero__still-toggle:checked ~ .cf-hero__media video { <span class="attr">display</span>: <span class="val">none</span>; }
-.cf-hero__still-toggle:checked ~ .cf-hero__media img   { <span class="attr">display</span>: <span class="val">block</span>; }
-
-<span class="com">/* the plate's own glyph turns over with it — one checkbox, both halves */</span>
-.cf-hero__still-mark--play { <span class="attr">display</span>: <span class="val">none</span>; }
-.cf-hero__still-toggle:checked ~ .cf-hero__still .cf-hero__still-mark--play  { <span class="attr">display</span>: <span class="val">block</span>; }
-.cf-hero__still-toggle:checked ~ .cf-hero__still .cf-hero__still-mark--pause { <span class="attr">display</span>: <span class="val">none</span>; }</pre>
-    <p>
-      <strong>The switch is beside the media box, not inside it, and that is a fix rather
-      than a preference.</strong> <code>.cf-hero__media</code> is a stacking context on
-      purpose — it is what holds the artwork and the reading scrim under the type without
-      the type having to state an order. It held the control down with them. A
-      <code>z-index</code> written inside that box only ranks against the video and the
-      scrim; against the headline the whole subtree is one layer, underneath. Nothing looked
-      wrong, because the type has no background — but <code>.cf-hero__body</code> is
-      <code>width: fit-content</code> on the headline's longest line, so the h1's box runs
-      the full column on every line including the short ones, and wherever it reached the
-      plate the h1 took the click. At 375&nbsp;×&nbsp;812 — the width where the hero runs
-      short and the headline climbs to the plate's band — all three hit-test points on the
-      plate returned <code>h1.cf-hero__title</code>. The one control 2.2.2 asks for was
-      unreachable by pointer on a phone and worked fine from the keyboard, which is why it
-      survived. Out beside the media box the plate ranks against the type directly, at 2
-      against 1; the geometry is identical, since both boxes resolve against the same
-      padding box. → <code>scripts/check-pointer-reach.py</code>
+      Both the canvas and <code>assets/img/hero-poster.jpg</code> fill the same
+      <code>.cf-hero__media</code> box. The renderer centres the square artwork and crops
+      it to the available space, matching <code>object-fit: cover</code> on the image.
+      The shared <code>--hero-scrim</code> protects the text. <code>--hero-dissolve</code>
+      fades both layers and the scrim into the page grey at the bottom.
     </p>
     <p>
-      <strong>Which of the criterion's three verbs this is, stated plainly: hide.</strong>
-      <code>display: none</code> removes the video from the presentation; it does not pause
-      the element, so the decode continues in the background. Hiding is what 2.2.2 asks for
-      and it is the only one of the three CSS can reach on its own. The cost is real and
-      worth naming rather than glossing: the switch buys stillness, not battery. If a future
-      version accepts a script here, <code>video.pause()</code> buys both — but it must be an
-      <em>addition</em> to this, never a replacement for it.
+      The poster is frame zero, saved as a 4:4:4 JPEG. It remains visible until the first
+      draw and provides the artwork when WebGL is unavailable or the context is lost.
+      → <code>scripts/check-hero-poster.py</code>, <code>scripts/check-hero-video.py</code>
+      and <code>scripts/check-runtime.py</code>
     </p>
+    <h3>The pause button</h3>
     <p>
-      A second honest edge: the poster is the video's <em>first</em> frame, so stopping the
-      loop mid-cycle cuts to that frame rather than freezing on the current one. It is a cut,
-      not a layout shift — nothing moves and nothing reflows — and it is exactly what a
-      reduced-motion reader has always seen.
+      The animation runs automatically for longer than five seconds alongside other
+      content. The native button beside the contact link lets readers pause on the
+      current frame and resume there (WCAG 2.2.2). Its icon and accessible name change
+      together. The controls share a row with the supporting text on wide screens and
+      sit below it on narrow screens.
     </p>
     <table class="docs-table">
-      <thead><tr><th>Condition</th><th>Loop</th><th>Still</th><th>Switch</th></tr></thead>
+      <thead><tr><th>Condition</th><th>Artwork</th><th>Button</th></tr></thead>
       <tbody>
-        <tr><td>default</td><td>runs</td><td>hidden</td><td>shown, bars</td></tr>
-        <tr><td>switch checked</td><td>hidden</td><td>shown</td><td>shown, triangle</td></tr>
-        <tr><td>reduced motion</td><td>hidden, and never fetched</td><td>shown</td><td><strong>removed</strong></td></tr>
-        <tr><td>no CSS / no JS</td><td>runs</td><td>hidden</td><td>shown and working</td></tr>
+        <tr><td>Visible and ready</td><td>Animated canvas</td><td>Pause</td></tr>
+        <tr><td>Paused by reader</td><td>Current frame</td><td>Resume</td></tr>
+        <tr><td>Off screen or background tab</td><td>Drawing suspended</td><td>Reader’s choice retained</td></tr>
+        <tr><td>Reduced motion, print, no script or no WebGL</td><td>Poster</td><td>Hidden</td></tr>
       </tbody>
     </table>
-    <p>
-      Row three is deliberate: under reduced motion nothing is moving, so a switch that
-      cannot change what the reader sees would be worse than none. <strong>Two rules in that
-      table caught real bugs and both are recorded at the CSS.</strong> The removal has to
-      come <em>after</em> <code>.cf-hero__still</code>'s own <code>display: grid</code> —
-      both selectors weigh (0,1,0) and a media query adds no specificity, so above it the
-      block lost silently. And the checkbox is not <code>.visually-hidden</code>: the hero is
-      pulled up by the nav's height, so a 1&nbsp;px clipped input at the media box's origin
-      sits above the top of the document, and focusing it scrolled the page away from the
-      plate the reader was aiming at. It occupies the plate's own box instead, transparent
-      and not hit-testable.
-    </p>
     <p>
       The two marks are drawn, not filled, like everything else in the system — and both sit
       on sanctioned angles. The bars are 90°. <strong>The play triangle is 13 across by 13
