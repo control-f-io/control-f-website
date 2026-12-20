@@ -109,9 +109,9 @@ REGISTER = [
      ".cf-logo and .cf-nav__toggle measured 1.06-1.40:1 against the artwork "
      "the day they stood on it, and a plate that is re-cut or made glass "
      "hands that back."),
-    (".cf-hero__still-toggle:focus-visible ~ .cf-hero__still", "inverse",
-     "the hero video, on the WCAG 2.2.2 pause control",
-     "the label carries data-theme=\"inverse\", so --focus-ring resolves to "
+    (".cf-hero__still:focus-visible", "inverse",
+     "the hero animation, on the WCAG 2.2.2 pause control",
+     "the button carries data-theme=\"inverse\", so --focus-ring resolves to "
      "lime — over an artwork whose dominant hue is lime."),
     (".cf-blog-grid--port .cf-blog-card:focus-visible", "root",
      "a news photograph, at the card's own edge inside the archive's port",

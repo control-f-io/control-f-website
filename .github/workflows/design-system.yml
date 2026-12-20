@@ -302,22 +302,9 @@ name: Design system checks
 # things that will silently break: the markup shape `:last-child` is standing
 # on, and the count Werte's `:nth-child(6)` ending is bound to instead.
 #
-# The hero video is the twenty-fifth, and the second whose subject is a cost
-# rather than a picture — the glass budget is the other. components.css opens
-# the hero's reduced-motion block by naming the cost it knew about, that
-# `display: none` does not pause the element so decoding continues. It named
-# the decode; the download was the larger half and nothing named it, because
-# `display: none` is a rendering instruction and the resource selection
-# algorithm has never read one. Measured on the landing page, the transfer was
-# byte-identical with the preference set and unset — 1,890,957 total, of which
-# 995,398 was the mp4 — for a reader whose own OS setting says they will not be
-# shown a frame of it. 53 % of the page, spent on the one reader who asked for
-# less. `preload="none"` looks like the fix and is not: autoplay overrides it,
-# measured, and the file was still requested in both states. A <source> with a
-# media attribute is, because that is the selection algorithm rather than a
-# hint to it. Every symptom is on the wrong machine — the still appears either
-# way, no console message, no failed request — so the only thing that shows it
-# is a byte count, which is what a checker can hold and a screenshot cannot.
+# The hero motion check verifies the canvas, gzip scene and pause button.
+# The runtime job checks that reduced motion leaves the poster visible and
+# prevents requests for the renderer and scene.
 #
 # The label ramp is the twenty-sixth, and the first whose subject is type size.
 # base.css calls .t-label "the single most recognisable text style in the
@@ -429,65 +416,9 @@ name: Design system checks
 # from 67 % of its ink at the centred moment to 78 % while its part mean barely
 # moved. The script resolves the cubic-bezier out of tokens.css and the lengths
 # out of the markup's own `d`, so both halves are computed rather than recorded.
-# The hero scrim is the thirty-fifth, and the first whose subject a check in
-# this directory already tried and could not reach. check-contrast.py
-# recomputes every pair the token file's guarantees rest on; it cannot
-# recompute this one, because the backdrop is not a colour but twelve seconds
-# of H.264, and a contrast figure taken over a video is a figure taken over one
-# frame unless somebody decodes all three hundred and sixty. Nobody had.
-# tokens.css published "headline 4.08–6.26:1" over 375 / 768 / 1280 / 1920 and
-# priced the risk it was carrying at "about 36 % over its floor"; decoded, the
-# loop's own worst frame reads 3.28 / 3.15 / 3.51 / 3.41 / 2.91, and 1.65 at
-# 2560. Two of those are under the 3:1 WCAG 1.4.3 sets for large text, and the
-# published figure at 1920 was wrong by a factor of 2.15. The sample had been
-# taken on frame 61 — which is hero-poster.jpg, the only frame a browser will
-# hand you with the loop paused, and therefore the only one anybody was ever
-# going to measure.
-#
-# The fault is geometry and not weight, which is the part a script can hold.
-# The scrim's plateau was a constant, chosen on the premise that "the column is
-# anchored to the left gutter … so it stays about the same size while the line
-# grows". True to 1438.2 and false above it: past --container-max the container
-# centres and the column slides right by half of every further pixel — the fact
-# --column-inset exists to carry, in its own words, "80 px at the 1440 frame,
-# 240 at 1920, 560 at 2560" — so the headline's far corner walks out past twice
-# the plateau, where the scrim is not weak but zero. The hero's CTA and its
-# pause switch already take --column-inset; the scrim was the third full-bleed
-# layer that has to line up with the column and the one that did not.
-#
-# So the photometry stays in the comment as a dated measurement and the
-# ARITHMETIC it was taken under is what runs here: the reach still carries the
-# column's displacement, spelled with the tokens rather than the lengths they
-# hold today; its coefficient is still sin(--angle-a), recomputed rather than
-# compared against the literal that ships; and the weight has not been nudged
-# below the value the table was measured at. A guarantee whose evidence costs a
-# decoder and 360 screenshots per viewport to reproduce is exactly the kind
-# that gets invalidated by a one-line change four screens away — which is how
-# the figures this replaced came to be wrong in the first place.
-#
-# The hero contrast is the thirty-sixth and the other half of that pair. The
-# check above holds the scrim's geometry and stops there on purpose; this one
-# carries the photometry, reduced to the only thing the arithmetic needs, and
-# recomputes the ratios themselves. What it caught is the axis the geometry
-# check cannot have: its register is widths, correctly — "heights are
-# irrelevant to the reach" — but they are not irrelevant to the ARTWORK.
-# .cf-hero__media covers with a 1080 px square, so which part of that square
-# lands under the type is decided by the box's ASPECT. Sampled at frames rather
-# than widths, the 11 px kicker read 4.03:1 at 375 x 812 and 4.37:1 at 768 x 800
-# against a 4.5:1 floor the width-only table put at 6.08 and above — nine
-# failing frames, the poster among them, so it failed before a frame of the loop
-# had decoded and for the reduced-motion reader who is shown nothing else.
-#
-# The cliff is 56.25rem, where .cf-hero__action leaves the flow and the media
-# box goes from 567 px tall to 624: 4.15:1 at 900 x 800 and 13.25:1 at
-# 1024 x 768, a factor of three across 124 px with nothing gradual between. So
-# --scrim-depth is 0.5 at and below that threshold and 0.42 above it, and the
-# check recomputes every ratio from the tokens: the angle, the reach with its
-# column term and the gutter's own clamp, both depths, the scrim's colour, and
-# --hero-dissolve, which masks the ::after along with the artwork under it. Each
-# row carries its sample points' Pareto frontier rather than one pixel, because
-# the worst COMPOSITED pixel is not the darkest and which one binds depends on
-# the very number a person retuning this would be changing.
+# The hero scrim check follows the content column on wide screens. The
+# contrast check combines the current tokens with measurements from the
+# poster and 480 WebGL frames across portrait and landscape viewports.
 
 on:
   push:
@@ -1266,7 +1197,7 @@ jobs:
         if: '!cancelled()'
         run: python3 scripts/check-pin-handover.py
 
-      - name: Hero video weight
+      - name: Hero motion and fallback
         if: '!cancelled()'
         run: python3 scripts/check-hero-video.py
 
@@ -1278,18 +1209,7 @@ jobs:
         if: '!cancelled()'
         run: python3 scripts/check-hero-poster.py
 
-      # The third half of the same contract, and the tier the other two never
-      # reach. HTML has the browser expose a media UI over a <video> whenever
-      # scripting is disabled for it, `controls` attribute or not — measured on
-      # the landing page with JavaScript off: a scrub track across the whole
-      # hero, a 0:00 on the kicker's baseline, buttons over the artwork's lit
-      # edge. It cannot be styled away without an !important this system does
-      # not have, so the answer is the withdrawal components.css already writes
-      # for print and for reduce, with (scripting: none) as its third arm.
-      #
-      # Proven failing on three reintroductions: the arm dropped from the
-      # query, the (scripting: enabled) term dropped from the <source>, and the
-      # still <img> left unrestored inside the query.
+      # Keep checking any HTML videos for native controls without scripting.
       - name: Media controls
         if: '!cancelled()'
         run: python3 scripts/check-media-controls.py
@@ -1365,7 +1285,7 @@ jobs:
       # every element that takes focus gets the system's indicator. This one
       # holds whether the indicator, once drawn, can be seen: the ring sits at
       # outline-offset, so both of its edges are on whatever is BEHIND the
-      # control, and the landing page's hero is a video whose dominant hue is
+      # control, and the landing page's hero is an animation whose dominant hue is
       # this brand's lime. Three of the four indicators over it — the logo, the
       # menu button and the WCAG 2.2.2 pause control — measured 1.00 to 1.40:1
       # against a 3:1 floor, and every one of them rendered a perfectly correct

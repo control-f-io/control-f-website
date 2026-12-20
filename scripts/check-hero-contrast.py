@@ -1,101 +1,18 @@
 #!/usr/bin/env python3
-"""Recompute what the hero's type actually reads against, frame by frame.
+"""Recompute hero text contrast from the CSS tokens and measured WebGL pixels.
 
-The thirty-fourth check, and the second half of a pair. check-hero-scrim.py
-holds the scrim's GEOMETRY — that the plateau follows the content column, at
-the projection --angle-a implies — and says plainly why it stops there: "a
-table measured with a decoder nothing in CI has is exactly the kind that rots
-quietly", so it keeps the photometry in a comment and checks the arithmetic
-the measurements were taken under. This one carries the photometry, reduced to
-the only thing the arithmetic needs, and recomputes the ratios themselves.
+To refresh the samples after an artwork or layout change, draw frames 0..479
+with createNetwork on a 1920 px square canvas. Read pixels immediately after
+each draw, retaining the darkest values and frame numbers. Include the JPEG
+poster. Measure both languages with and without the consent banner, using
+Range.getClientRects() for the text and the top edge of the kicker for its
+rule. Map each point to the centred square of side max(media width, height).
 
-WHAT THE GEOMETRY CHECK CANNOT SEE. Its register is widths — correctly, in its
-own words: "heights are irrelevant to the reach -- it is a horizontal
-displacement projected onto the axis". They are not irrelevant to the ARTWORK.
-.cf-hero__media covers with a 1440 px square, so which part of that square
-lands under the type is decided by the box's ASPECT, and the box's aspect
-moves with the viewport's height as much as with its width. That axis had
-never been sampled, and on it the 11 px kicker was failing AA:
-
-      375x740   4.03     800x800   4.25     1024x768  13.25
-      375x812   4.03     860x800   4.14     1024x800  13.35
-      375x844   4.01     900x800   4.15     1152x800  13.58
-      375x896   4.44     768x800   4.37     1280x800  13.67
-                         768x1024  8.13     1440x900  14.73
-
-Nine frames under a 4.5:1 floor that the width-only table put at 6.08 and
-above. The cliff is 56.25rem, where .cf-hero__action leaves the flow and the
-media box goes from 567 px tall to 624: below it the kicker sits low in a
-short hero on the square's dark bottom band, above it the hero is tall enough
-that the kicker is on the lit middle. --scrim-depth answers it, and this
-script is what keeps the answer true. It answered it a second time on
-2026-08-03: a new render of the artwork put three of those same kicker frames
-back under the floor at the depths that had held them — 4.48 at 375 x 812,
-4.38 at 768 x 800, 4.45 at 900 x 800 — with the 1024 x 768 headline resting on
-3.00, and the depths went to 0.54 and 0.46. The table above is the old render's
-and is kept because it is what the cliff was found on.
-
-WHAT THIS KNOWS THAT A SCREENSHOT CANNOT. The failure was 4.03:1 where 4.5:1
-was required: about six levels of grey under an 11 px line, on some frames of
-a loop and not others, at some viewport heights and not others. It is not
-visible, and it is barely photographable — you have to hide the type, hold the
-loop still, and already know which frame and which frame size to hold it at.
-It is exactly computable, and this computes it.
-
-HOW THE REGISTER IS BUILT, and how to rebuild it. Each `art` triple is what one
-sample point reads against with the scrim taken off — the poster plus 24 frames
-of the loop at 2 fps, keeping the darkest value the point ever took. Sample
-points are the glyph runs themselves, from Range.getClientRects(), and a point
-is dropped if elementFromPoint puts anything opaque between the type and the
-artwork, so the pause switch and the logo plate cannot be mistaken for a dark
-backdrop. `media` is .cf-hero__media's own box at that frame, a layout fact
-this file cannot derive and therefore records. Same shape as check-contrast.py's
-register and the breakpoint register: hand-kept, its value not that it is
-complete but that what is on it can never rot silently. Re-measure when the
-artwork, the poster, the hero's geometry or the type's size changes; nothing
-else moves it.
-
-REBUILT 2026-08-03, when the artwork was replaced, and by halves rather than by
-screenshot, which is worth writing down because the halves are separately
-checkable and a screenshot is not. GEOMETRY from the browser — the rects, the
-media box, the occlusion test, at each viewport in the register — and
-PHOTOMETRY here, from the loop decoded at the size the browser draws it, which
-for cover on a square is max(mw, mh) with the box a centred crop of it. The
-join between them is --hero-dissolve: below --dissolve-start the mask thins the
-media box out, so what the kicker reads against down there is the artwork faded
-into the page wash, and `art` is that composite, not the raw pixel. Two things
-say the model is right rather than merely plausible. Inverting it on the OLD
-artwork at the four register points where the mask is thin enough to solve
-cleanly returns the same wash — rgb(238-241, 241-245, 242-244) — at four
-different viewports. And run whole against the old artwork it reproduces the
-register it replaced: 11.14 against a published 11.11 at 1024 x 768, 11.86
-against 11.82 at 1280 x 800, 12.76 against 12.71 at 1440 x 900, 6.76 against
-6.76 at 768 x 1024. A rebuild that cannot reproduce the numbers it is
-overwriting has no standing to overwrite them.
-
-WHY SEVERAL POINTS PER ROW AND NOT THE DARKEST ONE. The worst COMPOSITED pixel
-is not the darkest: the scrim's alpha falls along its axis, so a lighter pixel
-further out can come off worse than a darker pixel deep in the plateau, and
-which of the two binds depends on the depth — the very number a person
-retuning this would be changing. So each row carries its points' Pareto
-frontier: a point is kept unless another is BOTH darker AND further along the
-axis. The composited value rises with the raw pixel and with the alpha, and
-the alpha falls monotonically with distance, so the worst pixel for ANY
-monotone scrim is on that frontier. The register stays correct across a
-retune instead of only describing today's.
-
-Everything else is read out of tokens.css as it ships and recomputed: the
-angle, the reach including the column term and the gutter's own clamp, the
-depth at both breakpoints, the scrim's colour, and --hero-dissolve, which
-masks the ::after along with the artwork it lies on and so thins the scrim
-exactly where the hero fades out. Ratios are taken from the RENDERED
-INTEGERS, the rounding check-contrast.py documents, because the unquantized
-figure is the wrong one to quote.
-
-Floors are WCAG 2.x AA: 3:1 for the headline, large text at every frame here,
-and 4.5:1 for the kicker and the rule that is its border-top.
-
-stdlib only, no build step, no dependency. Same python3 that serves the pages.
+Keep the lowest contrast sample per element and viewport, plus points that
+become limiting under a shorter or lighter scrim. Store the raw artwork and
+the page wash separately: the bottom mask fades the tinted artwork into the
+wash. CI evaluates these samples with the current tokens. It requires 3:1 for
+the large headline and 4.5:1 for the small text and its rule.
 
     python3 scripts/check-hero-contrast.py       # check, exit 1 on a failure
     python3 scripts/check-hero-contrast.py -v    # print every computed ratio
@@ -116,81 +33,141 @@ REM = 16.0
 
 # -- the register -----------------------------------------------------------
 # ((viewport w, h), element, floor, .cf-hero__media's box, [(artwork rgb, x, y,
-# frame), ...]) with x / y inside the media box. f001..f024 are the loop at
-# 2 fps; "poster" is hero-poster.jpg, which is what a browser paints before the
-# first frame decodes and the only frame a prefers-reduced-motion reader is
-# ever shown -- it is among the failing ones, which is why it is sampled at all.
+# frame, page wash rgb), ...]) with x / y inside the media box.
 
 REGISTER = [
-    ((375, 812), ".cf-hero__title", 3.0, (375, 501), [
-        ((13, 14, 20), 120, 84, "f012"),
-        ((27, 27, 33), 327, 245, "f023"),
-        ((25, 24, 32), 327, 248, "f023"),
-        ((24, 24, 33), 327, 251, "f023"),
-        ((22, 22, 27), 327, 269, "f024"),
+    ((320, 680), ".cf-hero__title", 3.0, (320, 433), [
+        ((40, 49, 72), 220, 84, "f312", (211, 212, 215)),
+        ((0, 0, 1), 144, 137, "f177", (215, 216, 219)),
+        ((48, 49, 103), 289, 116, "f268", (213, 214, 217)),
     ]),
-    ((375, 812), ".cf-hero__kicker", 4.5, (375, 501), [
-        ((20, 24, 31), 24, 370, "f023"),
+    ((320, 680), ".cf-hero__kicker", 4.5, (320, 419), [
+        ((0, 0, 1), 213, 236, "f454", (220, 222, 224)),
+        ((1, 2, 5), 281, 213, "f395", (219, 221, 223)),
     ]),
-    ((375, 896), ".cf-hero__title", 3.0, (375, 562), [
-        ((15, 15, 18), 138, 191, "f024"),
-        ((17, 17, 19), 297, 336, "f024"),
-        ((27, 27, 33), 327, 351, "f023"),
+    ((360, 740), ".cf-hero__title", 3.0, (360, 455), [
+        ((0, 0, 1), 132, 204, "f140", (217, 219, 222)),
     ]),
-    ((375, 896), ".cf-hero__kicker", 4.5, (375, 562), [
-        ((33, 38, 50), 24, 425, "f023"),
-        ((49, 52, 54), 36, 431, "f024"),
+    ((360, 740), ".cf-hero__kicker", 4.5, (360, 455), [
+        ((0, 0, 1), 240, 266, "f454", (220, 222, 225)),
+        ((0, 1, 3), 317, 249, "f391", (220, 222, 224)),
     ]),
-    ((768, 800), ".cf-hero__title", 3.0, (768, 567), [
-        ((8, 10, 12), 277, 182, "f024"),
-        ((25, 23, 27), 598, 250, "f023"),
-        ((20, 20, 24), 592, 253, "f023"),
-        ((19, 19, 23), 589, 256, "f023"),
+    ((375, 812), ".cf-hero__title", 3.0, (375, 527), [
+        ((0, 0, 1), 132, 236, "f140", (218, 219, 222)),
     ]),
-    ((768, 800), ".cf-hero__kicker", 4.5, (768, 567), [
-        ((29, 29, 35), 367, 427, "f006"),
-        ((41, 42, 43), 379, 433, "f006"),
+    ((375, 812), ".cf-hero__kicker", 4.5, (375, 527), [
+        ((0, 0, 1), 261, 321, "f457", (222, 224, 227)),
+        ((2, 4, 8), 354, 321, "f398", (222, 224, 227)),
     ]),
-    ((768, 1024), ".cf-hero__title", 3.0, (768, 791), [
-        ((16, 16, 16), 538, 474, "f024"),
-        ((28, 30, 38), 598, 477, "f023"),
-        ((19, 19, 24), 598, 504, "f023"),
+    ((375, 896), ".cf-hero__title", 3.0, (375, 611), [
+        ((0, 0, 1), 265, 345, "f454", (222, 224, 227)),
+        ((0, 0, 0), 306, 365, "f417", (222, 225, 228)),
     ]),
-    ((768, 1024), ".cf-hero__kicker", 4.5, (768, 791), [
-        ((111, 111, 121), 193, 648, "poster"),
+    ((375, 896), ".cf-hero__kicker", 4.5, (375, 611), [
+        ((3, 5, 14), 353, 405, "f401", (224, 227, 230)),
     ]),
-    ((900, 800), ".cf-hero__title", 3.0, (900, 567), [
-        ((5, 11, 16), 302, 175, "f024"),
-        ((30, 30, 35), 644, 270, "f023"),
-        ((26, 27, 37), 641, 273, "f023"),
-        ((26, 27, 41), 644, 273, "f023"),
+    ((390, 844), ".cf-hero__title", 3.0, (390, 559), [
+        ((0, 0, 1), 266, 315, "f454", (221, 224, 226)),
     ]),
-    ((900, 800), ".cf-hero__kicker", 4.5, (900, 567), [
-        ((26, 27, 36), 374, 424, "f006"),
-        ((28, 28, 31), 527, 424, "f024"),
+    ((390, 844), ".cf-hero__kicker", 4.5, (390, 579), [
+        ((1, 1, 3), 362, 373, "f402", (224, 227, 230)),
     ]),
-    ((1024, 768), ".cf-hero__title", 3.0, (1024, 624), [
-        ((17, 17, 20), 645, 380, "f023"),
+    ((414, 896), ".cf-hero__title", 3.0, (414, 631), [
+        ((0, 0, 1), 288, 361, "f452", (223, 225, 228)),
+        ((0, 0, 0), 331, 378, "f417", (223, 226, 228)),
     ]),
-    ((1024, 768), ".cf-hero__kicker", 4.5, (1024, 624), [
-        ((179, 183, 186), 189, 561, "f023"),
+    ((414, 896), ".cf-hero__kicker", 4.5, (414, 631), [
+        ((2, 6, 8), 358, 425, "f403", (225, 228, 231)),
     ]),
-    ((1280, 800), ".cf-hero__title", 3.0, (1280, 656), [
-        ((23, 33, 42), 590, 353, "f011"),
-        ((18, 24, 38), 578, 359, "f011"),
-        ((0, 9, 16), 473, 412, "f011"),
+    ((568, 320), ".cf-hero__title", 3.0, (568, 398), [
+        ((0, 0, 0), 275, 89, "f139", (218, 219, 222)),
     ]),
-    ((1280, 800), ".cf-hero__kicker", 4.5, (1280, 656), [
-        ((187, 190, 192), 110, 593, "f011"),
+    ((568, 320), ".cf-hero__kicker", 4.5, (568, 398), [
+        ((0, 0, 1), 356, 235, "f454", (237, 241, 241)),
+        ((0, 2, 2), 483, 212, "f388", (233, 237, 238)),
     ]),
-    ((1440, 900), ".cf-hero__title", 3.0, (1440, 756), [
-        ((23, 27, 35), 602, 438, "f011"),
-        ((20, 23, 38), 596, 441, "f011"),
-        ((18, 21, 34), 590, 444, "f011"),
-        ((15, 18, 29), 566, 456, "f011"),
+    ((667, 375), ".cf-hero__title", 3.0, (667, 414), [
+        ((0, 0, 20), 269, 105, "f177", (218, 219, 222)),
     ]),
-    ((1440, 900), ".cf-hero__kicker", 4.5, (1440, 756), [
-        ((196, 199, 200), 92, 693, "f011"),
+    ((667, 375), ".cf-hero__kicker", 4.5, (667, 414), [
+        ((0, 0, 1), 421, 260, "f454", (235, 239, 239)),
+        ((2, 3, 12), 598, 273, "f387", (237, 241, 241)),
+    ]),
+    ((768, 800), ".cf-hero__title", 3.0, (768, 615), [
+        ((0, 0, 1), 481, 356, "f453", (223, 226, 229)),
+    ]),
+    ((768, 800), ".cf-hero__kicker", 4.5, (768, 615), [
+        ((25, 28, 37), 687, 459, "f389", (230, 233, 235)),
+    ]),
+    ((768, 1024), ".cf-hero__title", 3.0, (768, 839), [
+        ((0, 1, 8), 495, 528, "f455", (226, 230, 232)),
+    ]),
+    ((768, 1024), ".cf-hero__kicker", 4.5, (768, 839), [
+        ((1, 3, 4), 672, 683, "f224", (234, 238, 239)),
+        ((1, 2, 11), 695, 683, "f191", (234, 238, 239)),
+    ]),
+    ((844, 390), ".cf-hero__title", 3.0, (844, 437), [
+        ((2, 4, 36), 311, 104, "f177", (217, 218, 221)),
+        ((0, 0, 0), 334, 175, "f134", (224, 227, 230)),
+    ]),
+    ((844, 390), ".cf-hero__kicker", 4.5, (844, 437), [
+        ((0, 0, 1), 531, 282, "f453", (236, 240, 240)),
+        ((1, 2, 6), 736, 291, "f391", (238, 242, 242)),
+    ]),
+    ((900, 800), ".cf-hero__title", 3.0, (900, 615), [
+        ((0, 0, 1), 564, 365, "f453", (224, 227, 230)),
+        ((0, 0, 0), 628, 397, "f439", (226, 229, 232)),
+    ]),
+    ((900, 800), ".cf-hero__kicker", 4.5, (900, 615), [
+        ((3, 3, 7), 712, 443, "f402", (229, 232, 234)),
+        ((5, 6, 16), 806, 443, "f393", (229, 232, 234)),
+    ]),
+    ((901, 800), ".cf-hero__title", 3.0, (901, 644), [
+        ((4, 6, 22), 677, 478, "f401", (230, 234, 235)),
+    ]),
+    ((901, 800), ".cf-hero__kicker", 4.5, (901, 644), [
+        ((13, 6, 47), 215, 565, "f467", (236, 240, 240)),
+    ]),
+    ((1024, 600), ".cf-hero__title", 3.0, (1024, 552), [
+        ((0, 0, 0), 680, 360, "f417", (230, 234, 236)),
+    ]),
+    ((1024, 600), ".cf-hero__kicker", 4.5, (1024, 444), [
+        ((1, 4, 25), 625, 347, "f453", (230, 233, 235)),
+    ]),
+    ((1024, 768), ".cf-hero__title", 3.0, (1024, 612), [
+        ((0, 0, 0), 679, 419, "f444", (228, 232, 234)),
+    ]),
+    ((1024, 768), ".cf-hero__kicker", 4.5, (1024, 707), [
+        ((35, 29, 79), 205, 610, "f466", (239, 243, 243)),
+    ]),
+    ((1280, 800), ".cf-hero__title", 3.0, (1280, 644), [
+        ((38, 46, 82), 697, 451, "f452", (229, 233, 234)),
+    ]),
+    ((1280, 800), ".cf-hero__kicker", 4.5, (1280, 644), [
+        ((26, 26, 58), 443, 547, "f461", (235, 239, 239)),
+    ]),
+    ((1440, 900), ".cf-hero__title", 3.0, (1440, 744), [
+        ((87, 83, 140), 433, 515, "f173", (230, 233, 235)),
+    ]),
+    ((1440, 900), ".cf-hero__kicker", 4.5, (1440, 744), [
+        ((95, 101, 152), 943, 663, "f421", (237, 241, 241)),
+        ((86, 91, 142), 850, 663, "f420", (237, 241, 241)),
+        ((94, 100, 152), 945, 663, "f419", (237, 241, 241)),
+    ]),
+    ((1920, 1080), ".cf-hero__title", 3.0, (1920, 896), [
+        ((110, 111, 166), 606, 654, "f174", (231, 234, 236)),
+    ]),
+    ((1920, 1080), ".cf-hero__kicker", 4.5, (1920, 896), [
+        ((66, 69, 120), 606, 815, "f470", (238, 242, 242)),
+        ((89, 94, 146), 1114, 815, "f413", (238, 242, 242)),
+        ((69, 72, 125), 994, 815, "f398", (238, 242, 242)),
+    ]),
+    ((2560, 1440), ".cf-hero__title", 3.0, (2560, 896), [
+        ((92, 90, 145), 843, 667, "f173", (224, 228, 230)),
+    ]),
+    ((2560, 1440), ".cf-hero__kicker", 4.5, (2560, 896), [
+        ((16, 23, 50), 1499, 815, "f457", (229, 233, 235)),
+        ((15, 22, 49), 1503, 815, "f456", (229, 233, 235)),
     ]),
 ]
 
@@ -324,12 +301,17 @@ class Scrim(object):
         m = re.search(r"@media\s*\(\s*max-width\s*:\s*([\d.]+)rem\s*\)\s*\{"
                       r"[^{]*\{[^}]*--scrim-depth\s*:\s*([\d.]+)", self.css, re.S)
         if not m:
-            raise ValueError(
-                "nothing deepens --scrim-depth on a narrow hero any more. Below "
-                "56.25rem the media box is 567 px tall, cover puts the square "
-                "artwork's dark band under the type, and at 0.42 the 11 px "
-                "kicker reads 4.03:1 at 375 x 812 against a 4.5:1 floor.")
+            raise ValueError("missing narrow-screen --scrim-depth")
+        scope = m.group(1) + "rem"
+        self.narrow_reach = self._percentage("--scrim-reach", scope)
+        self.rise = self._percentage("--scrim-rise", scope)
         return float(wide), float(m.group(2)), float(m.group(1)) * REM
+
+    def _percentage(self, name, scope):
+        value = decl(name, self.css, scope)
+        if not value or not re.fullmatch(r"[\d.]+%", value) or float(value[:-1]) <= 0:
+            raise ValueError(f"expected a positive percentage for {name} at {scope}")
+        return float(value[:-1]) / 100
 
     def _dissolve(self):
         """--hero-dissolve as (fraction of the hero's height, mask alpha).
@@ -361,11 +343,13 @@ class Scrim(object):
         --container-max, projected onto the axis; see check-hero-scrim.py,
         which is what holds that term's SHAPE. This only evaluates it.
         """
+        line = abs(w * self.sin) + abs(h * self.cos)
+        if vw <= self.threshold:
+            return self.narrow_reach * line, line
         m = re.search(r"min\(\s*([\d.]+)rem\s*,\s*([\d.]+)%\s*\)", self.reach_raw)
         if not m:
             raise ValueError("--scrim-reach no longer opens with min(<rem>, <%>): "
                              "%r" % self.reach_raw)
-        line = abs(w * self.sin) + abs(h * self.cos)
         out = min(float(m.group(1)) * REM, float(m.group(2)) / 100.0 * line)
         shift = re.search(r"([\d.]+)\s*\*\s*max\(\s*0px\s*,\s*\(\s*100vw", self.reach_raw)
         if shift:
@@ -383,22 +367,17 @@ class Scrim(object):
             prev = (stop, a)
         return 0.0
 
-    def alpha(self, t, reach, depth, fy):
-        if t <= reach:
-            a = depth
-        elif t >= 2 * reach:
-            a = 0.0
-        else:
-            a = depth * (1.0 - (t - reach) / reach)
-        return a * self.mask(fy)
+    def alpha(self, t, reach, vw, fy):
+        rise = min(1, fy / self.rise) if vw <= self.threshold else 1
+        return self.depth(vw) * rise * max(0, min(1, 2 - t / reach))
 
 
 # -- the arithmetic ---------------------------------------------------------
 
-def over(scrim, alpha, art):
-    """The scrim composited over one artwork pixel, QUANTIZED to the integers
-    that reach the screen -- the rounding check-contrast.py documents."""
-    return tuple(round(scrim[i] * alpha + art[i] * (1 - alpha)) for i in range(3))
+def over(scrim, alpha, art, mask, wash):
+    """Mask the whole media layer, including its scrim, over the page wash."""
+    return tuple(round((s * alpha + a * (1 - alpha)) * mask + w * (1 - mask))
+                 for s, a, w in zip(scrim, art, wash))
 
 
 def luminance(c):
@@ -424,10 +403,10 @@ def audit(scrim, verbose):
         depth = scrim.depth(vw)
         reach, line = scrim.reach(vw, mw, mh)
         worst = None
-        for art, x, y, frame in points:
+        for art, x, y, frame, wash in points:
             t = x * scrim.sin + (mh - y) * scrim.cos
-            a = scrim.alpha(t, reach, depth, y / float(mh))
-            bg = over(scrim.colour, a, art)
+            a = scrim.alpha(t, reach, vw, y / mh)
+            bg = over(scrim.colour, a, art, scrim.mask(y / mh), wash)
             r = ratio(bg, BLACK)
             if worst is None or r < worst[0]:
                 worst = (r, bg, art, frame, a)
@@ -435,9 +414,8 @@ def audit(scrim, verbose):
         if worst[0] < floor:
             findings.append(
                 "%s at %dx%d renders %.2f:1 against a floor of %.1f:1. The "
-                "darkest backdrop the loop puts under it at that frame is "
-                "rgb%s (%s), and --scrim-depth %.2f lifts it only to rgb%s. "
-                "tokens.css derives the depth from exactly this pixel."
+                "sample is rgb%s (%s), with scrim opacity %.2f and a final "
+                "background of rgb%s."
                 % (sel, vw, vh, worst[0], floor, worst[2], worst[3], worst[4],
                    worst[1]))
     if verbose:

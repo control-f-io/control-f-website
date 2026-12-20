@@ -1366,6 +1366,8 @@ design-system/
     │   ├── cf-consent.js   the consent banner + settings dialog. Ships.
     │   ├── cf-nav.js       the phone layout's menu disclosure. Ships.
     │   ├── cf-icons.js     the icon set — the one place a glyph is drawn. Ships.
+    │   ├── cf-hero.js      landing page motion preferences, pause, visibility and sizing
+    │   ├── network-procedural.js  WebGL 2 renderer and pointer interactions for the hero
     │   ├── cf-stream.js    types the copy on a pinned track. Ships, optional — see below.
     │   ├── cf-sight.js     the reader's position across the screen. Ships, optional.
     │   └── docs.js         sidebar, swatch copy, arrow sprite — documentation only
@@ -1373,7 +1375,7 @@ design-system/
     ├── icon/               generated — the App-Icon tile at 180/192/512 and the
     │                       manifest that names them. build-app-icons.py, gitignored
     ├── img/                logo SVGs, icons, hero poster, team photos, wallpaper
-    ├── video/hero-abstract-art.mp4
+    ├── animation/network-procedural.bin  compressed lighting model and geometry
     └── source/             reference only, never linked from a shipping page
         ├── manual/         22 brand-manual plates as compressed renders
         ├── mockups/        both designed pages, full length
@@ -2888,17 +2890,12 @@ These were judgement calls, each documented on the relevant page:
   `[disabled]` / `[readonly]` rather than `:disabled` / `:read-only`: a disabled input matches
   `:read-only`, and a `<select>` matches it *always*, so the pseudo-class would have stripped
   the line off every select on the site. → `components/forms.html#states`
-- **The hero carries a switch the mockups do not draw.** The loop runs 12 s and repeats
-  forever behind the headline, which is exactly the content WCAG 2.2.2 *Pause, Stop, Hide*
-  (level A) requires a reader-operable mechanism over. `prefers-reduced-motion` is not that
-  mechanism — it is a sufficient technique for 2.3.3, a different criterion, and 2.2.2 does
-  not mention it. The system had the preference and not the mechanism, so this was a level A
-  failure on the one page carrying video. The fix is a checkbox and two sibling selectors:
-  checked hides the loop and shows the still, which is the third of the criterion's own three
-  verbs and the only one CSS can reach alone. **No script** — a scripted control is absent
-  for exactly the readers most likely to need it. Under reduced motion the control is
-  *removed*, not hidden: nothing is moving, so a switch that changes nothing is worse than
-  none. → `foundations/motion.html#hero`
+- **The hero’s pause button** stops the 16-second network animation on its current frame
+  (WCAG 2.2.2). The canvas and poster share the same crop, reading scrim and bottom fade.
+  The scene file combines the decoded model and geometry records from `network-procedural.html`
+  in one gzip stream. Only a visible hero with motion enabled loads the renderer and scene.
+  Reduced motion, print and browsers without WebGL 2 or scripting show the first frame.
+  → `foundations/motion.html#hero`
 - **The hero headline broke in six lines and the mockup draws three.** A correction rather
   than a judgement call, and one the markup had been asking for the whole time: the `<h1>`
   carries two explicit `<br>`s, and `.cf-hero__body` was overruling them with

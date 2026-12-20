@@ -1,71 +1,17 @@
 #!/usr/bin/env python3
 """The hero scrim's plateau follows the content column.
 
-The thirty-fifth check, and the second whose subject is a contrast guarantee.
-check-contrast.py recomputes every pair the token file's guarantees rest on and
-opens by saying why: "a token is one number in one file, every claim about it
-lives in prose somewhere else, and the page after the nudge renders beautifully
-on every screen belonging to anyone who would review it." That check cannot see
-this pair. Its backdrops are colours; this one is a 12-second H.264 loop, and a
-contrast figure taken over it is a figure taken over ONE FRAME unless somebody
-decodes all 360.
-
-Somebody did, and the answer was that the published figures were a frame:
-
-    published in tokens.css     headline 4.08–6.26:1 over 375 / 768 / 1280 / 1920
-    measured, all 360 frames    3.28 / 3.15 / 3.51 / 3.41 / 2.91 / 1.65
-                                at 375 / 768 / 1280 / 1440 / 1920 / 2560
-
-Two of them are under the 3:1 floor WCAG 1.4.3 sets for large text, the sample
-at 1920 was wrong by a factor of 2.15, and the frame the sample came from is
-frame 61 — hero-poster.jpg, the only frame a browser hands you with the loop
-paused, and therefore the only one anyone was ever going to measure.
-
-Everything in that paragraph is history: the artwork was replaced on
-2026-08-03 and the poster is cut from frame 1 of the loop that shipped with it
-rather than frame 61 of the one before. What survives the swap is the shape of
-the fault — a figure taken from the one frame a paused browser will hand you —
-and MEASURED_HEADLINE below, which was re-derived against the new render at the
-weight it ships at. The reach is unchanged and so is every claim about it: it
-is geometry, and geometry does not know which render it is aimed at.
-
-THE FAULT IS GEOMETRY, NOT WEIGHT, and that is why this script exists rather
-than a bigger number. --hero-scrim rises along --angle-a from the bottom-left
-corner, full strength for --scrim-reach and out at twice it. The reach was a
-constant, min(39rem, 62%), and the note that chose it gave its premise in one
-sentence: "the column is anchored to the left gutter … so it stays about the
-same size while the line grows by 0.894 of every pixel of viewport."
-
-That premise expires at a viewport of 1438.2. Above it .container has hit
---container-max and centres, so the column stops being anchored to the gutter
-and slides right by half of every further pixel — the fact --column-inset
-exists to carry, in its own words: "the gap between them opens without limit:
-80 px at the 1440 frame, 240 at 1920, 560 at 2560." The hero's CTA and its
-pause switch already take --column-inset for exactly this. The scrim is the
-third full-bleed layer that has to line up with the column and was the one that
-did not take it. Projected onto the axis the column's far corner runs past
-2 × 624 px — the far END of the falloff, where the scrim is not weak but zero
-— and at 2560 the headline measured 1.65:1: the artwork with nothing on it.
-
-WHY A SCRIPT AND NOT THE TABLE. The table above cannot be re-derived by
-anything in this repository. Chromium ships no H.264 in the build CI runs, the
-bundled ffmpeg demuxes nothing, and reproducing a single row costs a decoder,
-360 screenshots and a compositing pass per viewport. A guarantee whose evidence
-is that expensive to reproduce is a guarantee that will be quietly invalidated
-by a one-line nudge to a token four screens away — which is precisely how the
-figures it replaced came to be wrong. So the photometry stays in the comment as
-a dated measurement, and what runs on every commit is the ARITHMETIC those
-measurements were taken under: the reach still tracks the column, at the
-projection the angle actually implies, and the weight has not been lowered
-below the value the table was measured at.
+The canvas and poster share a full-width reading scrim. As the content column
+reaches --container-max and centres, the type moves right by half of each
+additional viewport pixel. The scrim follows it along the gradient axis.
+check-hero-contrast.py uses the measured pixels from the WebGL loop to test
+the resulting contrast, including the mobile crop and bottom dissolve.
 
 WHAT IS CHECKED, all of it read out of tokens.css rather than restated here:
 
   the weight       --hero-scrim's three stops are alpha, alpha at
                    --scrim-reach, 0 at twice it, one tint throughout, and
-                   alpha is not BELOW the value the table was measured at.
-                   Raising it only makes every measured figure better;
-                   lowering it invalidates every one of them silently.
+                   alpha stays at or above the measured minimum.
   the tint         and that one tint is --wash-stops' opening colour. The
                    scrim is the page's own surface continued up under the
                    type, so it is not a grey picked to sit over artwork —
@@ -103,11 +49,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOKENS = ROOT / "design-system" / "assets" / "css" / "tokens.css"
 
-# The weight the table in tokens.css was measured at. A floor, not the value:
-# the check reads the live one and only objects to it going DOWN, because every
-# measured figure is monotone in it and only one direction can invalidate them.
-# 0.42 until 2026-08-03, when the hero artwork was replaced with a different
-# render of the same motion and the figures below were re-derived against it.
+# Minimum plateau opacity. check-hero-contrast.py tests the actual pixels,
+# including the narrow-screen override and the vertical mask.
 MEASURED_AT_ALPHA = 0.46
 
 # Viewports the reach is evaluated at. The three below the crossover prove the
@@ -115,23 +58,6 @@ MEASURED_AT_ALPHA = 0.46
 # and where the two failures were measured. Heights are irrelevant to the reach
 # — it is a horizontal displacement projected onto the axis — so only widths.
 REGISTER = [375, 768, 1280, 1440, 1920, 2560]
-
-# The measured worst frame of the loop, per width, after the reach was fixed.
-# Documentation, not an assertion: nothing in CI can re-derive it. Printed by
-# -v so the figure and the arithmetic that carries it stay in one place.
-#
-# RE-DERIVED 2026-08-03 against the artwork that shipped that day, at the
-# heights check-hero-contrast.py's register already carries — 375 x 812,
-# 768 x 800, 1280 x 800, 1440 x 900, and 1920 x 1080 / 2560 x 1440 above them,
-# because the ARTWORK under the type depends on the box's aspect and a width
-# alone does not name a frame. Every figure is the worst of all 361 (poster
-# plus 360), composited the way that register is: --hero-dissolve fading the
-# artwork into the page wash, then the scrim at the alpha the point's own
-# distance along the axis gives it. The previous set — 3.28 / 3.15 / 3.51 /
-# 3.41 / 3.47 / 3.55 — belongs to the render this one replaced.
-MEASURED_HEADLINE = {375: 3.83, 768: 3.81, 1280: 3.45,
-                     1440: 3.54, 1920: 3.53, 2560: 3.53}
-HEADLINE_FLOOR = 3.0
 
 REM = 16.0
 
@@ -291,12 +217,8 @@ def main():
                             "is not the material this token describes."
                             % (min(resolve(stops[0][3])), min(resolve(stops[1][3]))))
         if alphas is not None and min(resolve(stops[0][3])) < MEASURED_AT_ALPHA - 1e-9:
-            findings.append("--hero-scrim is at alpha %.3f, below the %.2f every contrast "
-                            "figure in its own note was measured at. Lowering it invalidates "
-                            "the whole table silently and nothing in CI can re-derive it: "
-                            "the backdrop is 360 frames of H.264 and neither the browser CI "
-                            "runs nor the bundled ffmpeg will decode one. Raise it back, or "
-                            "re-measure with a decoder and rewrite the table."
+            findings.append("--hero-scrim is at alpha %.3f, below the measured minimum %.2f. "
+                            "Recheck the 480 WebGL frames and poster before lowering it."
                             % (min(resolve(stops[0][3])), MEASURED_AT_ALPHA))
 
     # ---- the term and its projection --------------------------------------
@@ -354,9 +276,7 @@ def main():
     if findings:
         for why in findings:
             print("%s\n    %s\n" % (rel, why), file=sys.stderr)
-        print("%d finding%s: the hero scrim no longer holds the geometry its measured "
-              "contrast figures were taken under. Those figures cost a decoder and 360 "
-              "frames per viewport; nothing here can re-derive them."
+        print("%d finding%s in the hero scrim geometry."
               % (len(findings), "" if len(findings) == 1 else "s"), file=sys.stderr)
         return 1
 
@@ -365,11 +285,9 @@ def main():
               "alpha %s (--scrim-depth)"
               % (angle_deg, sin_a, cmax_px,
                  "/".join("%.2f" % d for d in sorted(set(depths)))))
-        print("  %6s  %8s  %14s  %10s   %s"
-              % ("width", "gutter", "column shift", "reach +", "headline, worst of 360"))
+        print("  %6s  %8s  %14s  %10s" % ("width", "gutter", "column shift", "reach +"))
         for w, g, cs, added in rows:
-            print("  %6d  %8.1f  %14.1f  %10.1f   %5.2f:1  (floor %.1f)"
-                  % (w, g, cs, added, MEASURED_HEADLINE[w], HEADLINE_FLOOR))
+            print("  %6d  %8.1f  %14.1f  %10.1f" % (w, g, cs, added))
         print()
 
     print("hero scrim: plateau follows the column at sin(%.2fdeg) = %.4f, weight %s, "
