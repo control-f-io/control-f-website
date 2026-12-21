@@ -2,7 +2,7 @@
 
 Keep silhouettes legible before adding detail. Stages are depth bands, back
 to front; each drawing has one lit top face and four symmetric nodes on that face.
-Run this file to regenerate the SVG assets, authored pages and browser gallery.
+Run this file to regenerate the SVG assets, scroll prototype and browser gallery.
 """
 
 import math
@@ -802,7 +802,7 @@ def validate_symmetry(svg):
 
 
 def main():
-    """Generate assets and keep the authored pages and browser gallery in sync."""
+    """Keep the original SVG prototype and gallery in sync with the drawings."""
     import argparse
     import re
     from pathlib import Path
@@ -817,8 +817,7 @@ def main():
         validate_symmetry(drawing)
     outputs = {here / (name + '.svg'): svg + '\n'
                for (name, _), svg in zip(OBJECTS, drawings)}
-    for path in (root / 'design-system/patterns/expertise.html',
-                 root / 'design-system/prototypes/expertise-scroll.html',
+    for path in (root / 'design-system/prototypes/expertise-scroll.html',
                  here / 'preview.html'):
         page = str(path.relative_to(root))
         source = path.read_text()

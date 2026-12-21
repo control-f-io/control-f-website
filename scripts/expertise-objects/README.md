@@ -1,12 +1,38 @@
 # The four Expertise objects
 
+## Website: WebGL
+
+The four tabs in `design-system/patterns/expertise.html` share the renderer in
+`design-system/assets/js/cf-expertise.js`. To update their geometry, light maps
+and fallback stills from the self-contained Blender overview:
+
+```sh
+python3 scripts/expertise-objects/import-webgl.py "/path/to/expertise/web/index.html"
+sh scripts/build-all.sh
+```
+
+Add `--check` to the import command to compare the exported files with
+`design-system/assets/animation/expertise/`. The page loads one model at a time
+through a classic script so local `file:` previews work. The original viewer's
+16-second light cycle also drives eight turns of the compressor and three of the
+wind rotor. If Blender meshes are renamed, added or removed, check the part IDs
+in `ROTORS` against the sorted renderable meshes in each collection. The pivot
+comes from the inlet cone or spinner.
+
+The floor uses the viewer's inverse projection on the ground plane. The plate
+spans two cells on each axis, with the corners at cell centres. The renderer
+paints the lines across the stage using the camera position, angles and scale.
+If the common hull or camera changes, update the two ratios in `posterFloor()`
+so the WebP stills use the same floor.
+
+## SVG scroll prototype and gallery
+
 `python3 scripts/expertise-objects/objects.py` regenerates the four SVG files and
-updates their inline copies in `design-system/patterns/expertise.html` and
+updates their inline copies in
 `design-system/prototypes/expertise-scroll.html`, plus the browser gallery
 `scripts/expertise-objects/preview.html`, in one operation. Run from the
 repository root. `--check` fails on stale assets, stale page geometry, or missing
-or duplicate drawings. Rebuild the English edition and website afterwards with
-`sh scripts/build-all.sh`.
+or duplicate drawings.
 
 Keep details legible at mobile size:
 plain foundation plates, inset apertures, one lit top face, four symmetric construction

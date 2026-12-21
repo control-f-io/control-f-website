@@ -1271,17 +1271,14 @@ def build():
 
     out[PAGE] = render(PAGE.read_text(encoding="utf-8"), PAGE.name,
                        posts, posts, len(posts), used, None, pairs, is_en=False)
-    page_en = PATTERNS / "en" / PAGE.name
-    if page_en.exists():
-        out[page_en] = render(page_en.read_text(encoding="utf-8"), page_en.name,
-                              posts, posts, len(posts), used, None, pairs, is_en=True)
 
+    # build-i18n.py generates and checks the English archive and topic pages
+    # from these sources. Re-rendering its previous output here duplicates the
+    # generation banner and overwrites translated metadata and canonical URLs.
     if not THEMA.exists():
         fail("no design-system/patterns/news-thema.html to build the filtered "
              "pages from. It is the specimen of that state, and it is authored.")
     specimen = THEMA.read_text(encoding="utf-8")
-    thema_en = PATTERNS / "en" / "news-thema.html"
-    specimen_en = thema_en.read_text(encoding="utf-8") if thema_en.exists() else None
 
     for topic in used:
         name = thema_name(topic[0])
@@ -1292,11 +1289,6 @@ def build():
             fail("design-system/patterns/news-thema.html does not begin with a "
                  "doctype")
         out[PATTERNS / name] = DOCTYPE + BANNER % topic[1] + doc[len(DOCTYPE):]
-
-        if specimen_en:
-            doc_en = render(specimen_en, name, posts, slice_, len(slice_), used, topic, pairs, is_en=True)
-            doc_en = SELF.sub(lambda m: '%s%s%s"' % (m.group(1), m.group(2), name), doc_en)
-            out[PATTERNS / "en" / name] = DOCTYPE + BANNER % topic[2] + doc_en[len(DOCTYPE):]
 
     # AND THE PAGES THAT LINK AT THEM FROM OUTSIDE THE ARCHIVE. Last, because
     # both are read above — news-thema.html as the template every page in the

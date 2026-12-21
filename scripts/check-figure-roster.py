@@ -353,9 +353,11 @@ def main():
                 "missing from the census or one it names is gone."
                 % (counted, total)
             )
+        next_object = ordinal(total + 1)
+        article = "an" if next_object.startswith("e") else "a"
         for phrase, why in (
             ("shipping tree holds %s of them" % word(total), "the total"),
-            ("wants a %s object" % ordinal(total + 1),
+            ("wants %s %s object" % (article, next_object),
              "the ordinal of the next one"),
         ):
             if phrase not in ill:
