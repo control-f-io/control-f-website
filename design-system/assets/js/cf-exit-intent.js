@@ -87,9 +87,8 @@
     dialog.innerHTML = [
       '<div class="cf-exit-modal__backdrop" role="img" aria-label="' + t.chart + '">',
       '  <div class="cf-exit-modal__curve"></div>',
-      '  <div class="cf-exit-modal__axis"><span></span>' + t.costs + '<span></span></div>',
-      '  <span class="cf-exit-modal__before">' + t.before + '</span>',
-      '  <span class="cf-exit-modal__after">' + t.after + '</span>',
+      '  <div class="cf-exit-modal__axis cf-exit-modal__axis--y"><span></span>' + t.costs + '<span></span></div>',
+      '  <div class="cf-exit-modal__axis cf-exit-modal__axis--x">' + t.before + ' <span></span> ' + t.after + '</div>',
       '</div>',
       '<div class="cf-exit-modal__panel" role="document" data-theme="inverse">',
       '  <button type="button" class="cf-exit-modal__close" data-cf-exit-close aria-label="' + t.closeAria + '">',

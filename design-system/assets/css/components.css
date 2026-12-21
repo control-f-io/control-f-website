@@ -16155,12 +16155,11 @@ a.cf-calendar__day > time,
   max-width: 100%;
   max-height: 100vh;
   max-height: 100dvh;
-  padding: var(--space-4);
+  padding: 0;
   margin: 0;
   border: none;
   background: rgba(12, 14, 16, 0.6);
-  display: flex;
-  justify-content: center;
+  display: grid;
   overflow-y: auto;
   z-index: 99999;
   opacity: 0;
@@ -16178,17 +16177,21 @@ a.cf-calendar__day > time,
 
 .cf-exit-modal::backdrop { background: transparent; }
 
+/* The chart and card share one grid cell. If the card needs to scroll,
+   the chart grows with it so the bottom axis stays below the card. */
 .cf-exit-modal__backdrop {
   --chart-inset: clamp(var(--space-4), 3.5vw, var(--space-16));
-  position: fixed;
-  inset: 0;
+  --chart-bottom: 5cqh;
+  container-type: size;
+  grid-area: 1 / 1;
+  position: relative;
   overflow: clip;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* Keep the downslope clear of the right-hand axis in both the still and
-   live canvas. On tall screens most of the crop comes off the plateau. */
+/* Keep the downslope visible in both the still and live canvas.
+   On tall screens most of the crop comes off the plateau. */
 .cf-exit-modal[open] .cf-exit-modal__curve {
   --curve-anchor: 94%;
   position: absolute;
@@ -16209,13 +16212,14 @@ a.cf-calendar__day > time,
 
 .cf-exit-modal__curve canvas:active { cursor: grabbing; }
 
-/* Keep the labels in the viewport as the artwork crops underneath them.
-   All pointer gestures pass straight through to the curve. */
-.cf-exit-modal__axis,
-.cf-exit-modal__before,
-.cf-exit-modal__after {
+/* Both axes share an origin on the left and let gestures reach the curve. */
+.cf-exit-modal__axis {
   position: absolute;
+  left: var(--chart-inset);
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -16226,16 +16230,30 @@ a.cf-calendar__day > time,
   color: var(--text-inverse);
 }
 
-.cf-exit-modal__axis {
+.cf-exit-modal__axis--y {
   top: 50%;
-  right: var(--chart-inset);
   width: 50dvh;
   min-width: max-content;
-  transform: translate(50%, -50%) rotate(90deg);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+  transform: translate(-50%, -50%) rotate(-90deg);
   font-size: var(--text-md);
+}
+
+/* Extend only the lower stroke. Half the chart minus half the rotated
+   axis is the distance to the bottom; leave room for the X label and gap. */
+.cf-exit-modal__axis--y::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: calc(50cqh - 50% - var(--chart-bottom) - var(--space-8));
+  height: var(--stroke-1);
+  background: currentColor;
+}
+
+.cf-exit-modal__axis--x {
+  bottom: var(--chart-bottom);
+  right: var(--chart-inset);
+  /* The bottom labels sit over the silver edge of the curve. */
+  text-shadow: 0 1px 2px var(--veil-ink-70);
 }
 
 .cf-exit-modal__axis > span {
@@ -16246,34 +16264,19 @@ a.cf-calendar__day > time,
   background: currentColor;
 }
 
-.cf-exit-modal__axis > span::after {
+.cf-exit-modal__axis > span:last-child::after {
   content: "";
   position: absolute;
   top: 50%;
-  left: 0;
+  right: 0;
   width: var(--space-2);
   height: var(--space-2);
   border-top: var(--stroke-1) solid;
   border-right: var(--stroke-1) solid;
-  transform: translateY(-50%) rotate(-135deg);
-}
-
-.cf-exit-modal__axis > span:last-child::after { left: 100%; }
-
-.cf-exit-modal__before {
-  /* Leave room for the centered card when the heading and CTA wrap. */
-  top: min(19%, 50% - 13rem);
-  left: var(--chart-inset);
-}
-
-.cf-exit-modal__after {
-  bottom: 5%;
-  right: var(--chart-inset);
-  color: var(--cf-schwarz);
+  transform: translateY(-50%) rotate(45deg);
 }
 
 @media (max-width: 40rem) {
-  .cf-exit-modal { padding-inline: var(--space-8); }
   .cf-exit-modal__axis {
     font-size: var(--text-sm);
     gap: var(--space-3);
@@ -16281,17 +16284,6 @@ a.cf-calendar__day > time,
   /* Keep the falling end visible below the full-width card. */
   .cf-exit-modal[open] .cf-exit-modal__curve {
     width: max(100%, min(170vw, 130dvh));
-  }
-}
-
-@media (max-height: 35rem) {
-  /* On short screens the card occupies the space for the two captions. */
-  .cf-exit-modal__before,
-  .cf-exit-modal__after { display: none; }
-  .cf-exit-modal__axis {
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-label);
-    gap: var(--space-2);
   }
 }
 
@@ -16318,11 +16310,13 @@ a.cf-calendar__day > time,
 }
 
 .cf-exit-modal__panel {
+  grid-area: 1 / 1;
+  place-self: center;
   position: relative;
   z-index: 2;
-  width: 100%;
+  width: calc(100% - var(--space-16));
   max-width: 34rem;
-  margin-block: auto;
+  margin-block: var(--space-8);
   background: var(--surface-nav-glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -16481,6 +16475,19 @@ html.has-modal-open body {
   }
   .cf-exit-modal__arrow {
     margin-left: var(--space-1);
+  }
+}
+
+@media (max-height: 35rem) {
+  /* Leave room for the bottom axis on landscape phones. */
+  .cf-exit-modal__panel { padding-block: var(--space-4); }
+  .cf-exit-modal__close { top: var(--space-2); }
+  .cf-exit-modal__subtitle { margin-bottom: var(--space-3); }
+  .cf-exit-modal__backdrop { --chart-bottom: 3cqh; }
+  .cf-exit-modal__axis {
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    gap: var(--space-2);
   }
 }
 
