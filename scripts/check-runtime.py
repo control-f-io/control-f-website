@@ -75,10 +75,10 @@ every hour, and the classes above are precisely the ones a routine ships
 without noticing, because they are invisible in every diff and every file
 read.
 
-The WebGL hero draws via requestAnimationFrame, outside the Web Animations
-API. Under reduced motion the browser must show its poster alone and skip
-both the renderer module and compressed scene. check-hero-video.py covers
-the markup, scene format and CSS, including any future video sources.
+The WebGL hero and Expertise models draw via requestAnimationFrame, outside
+the Web Animations API. Under reduced motion the browser must show their
+posters alone and skip the scenes. check-hero-video.py covers the hero
+markup, scene format and CSS, including any future video sources.
 
 HOW IT CHECKS. The repository root is served over HTTP in-process and headless Chromium
 visits every design-system/patterns/*.html twice: once as the default
@@ -253,7 +253,10 @@ COLLECTOR = """
   const stillHero = !hero || (poster?.naturalWidth > 0 && visible(poster) &&
       !visible(canvas) && !visible(button) && !hero.hasAttribute('data-animated'));
   const animatedHero = !hero || (hero.hasAttribute('data-animated') && visible(canvas) && visible(button));
-  return { dupes, running, playingVideo, sourcedVideo, stillHero, animatedHero };
+  const art = document.querySelector('.v2-iso-view.is-active .v2-iso-art');
+  const stillModel = !art || (art.querySelector('img')?.naturalWidth > 0 &&
+      visible(art.querySelector('img')) && !art.querySelector('canvas'));
+  return { dupes, running, playingVideo, sourcedVideo, stillHero, animatedHero, stillModel };
 }
 """
 
@@ -408,6 +411,8 @@ def visit(browser, url, reduced, verbose, rel):
     if reduced:
         page.on("request", lambda r: events.append(("MOTION: fetched hero animation", r.url))
                 if "/network-procedural." in r.url else None)
+        page.on("request", lambda r: events.append(("MOTION: fetched Expertise model", r.url))
+                if "/animation/expertise/" in r.url and r.resource_type == "script" else None)
     page.on("response", lambda r: events.append(("http-%d" % r.status, r.url))
             if r.status >= 400 else None)
 
@@ -446,6 +451,8 @@ def visit(browser, url, reduced, verbose, rel):
         findings.append((rel, mode, "MOTION: a <video> is playing under prefers-reduced-motion: reduce"))
     if reduced and not state["stillHero"]:
         findings.append((rel, mode, "MOTION: expected the hero poster alone under reduced motion"))
+    if reduced and not state["stillModel"]:
+        findings.append((rel, mode, "MOTION: expected the Expertise poster alone under reduced motion"))
     if reduced and state["sourcedVideo"]:
         findings.append((rel, mode,
                          "MOTION: %d <video> element(s) selected a source under "
@@ -472,6 +479,60 @@ def visit(browser, url, reduced, verbose, rel):
                  if clocks["rootIsStill"] else ""))
     context.close()
     return findings
+
+
+def local_expertise(page):
+    """Check the rotors independently of each model's animated lighting and camera."""
+    page.goto((ROOT / "expertise.html").as_uri())
+    page.locator(".v2-iso-art").first.scroll_into_view_if_needed()
+    floor = page.locator(".v2-iso-stage")
+    grid = "getComputedStyle(document.querySelector('.v2-iso-stage')).backgroundImage"
+    # Fractions of the shared camera frame. Sample only the inlet and wind
+    # rotor on 01 and 03; a moving highlight could mask stationary blades.
+    for i, crop in enumerate(((.60, .57, .09, .15), (0, 0, 1, 1),
+                              (.42, .03, .18, .27), (0, 0, 1, 1)), 1):
+        try:
+            page.locator(f"#field-tab-{i}").evaluate("tab => tab.click()")
+            model = page.locator(f"#field-{i} canvas")
+            model.wait_for()
+            if i > 1:
+                # The camera moves the entire image. Wait for alignment before
+                # sampling, or a stationary rotor could pass the motion test.
+                page.wait_for_function(f"start => {grid} !== start", arg=start)
+                page.wait_for_function(f"start => {grid} === start", arg=start)
+            moved = model.evaluate("""async (source, [x, y, w, h]) => {
+              // The same canvas moves to the new tab before its first draw.
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+              const sample = document.createElement('canvas');
+              sample.width = Math.round(source.width*w);
+              sample.height = Math.round(source.height*h);
+              const ctx = sample.getContext('2d');
+              function pixels() {
+                ctx.clearRect(0, 0, sample.width, sample.height);
+                ctx.drawImage(source, -source.width*x, -source.height*y);
+                return sample.toDataURL();
+              }
+              const before = pixels();
+              for (let k = 0; k < 10; k++) {
+                await new Promise(resolve => setTimeout(resolve, 125));
+                if (before !== pixels()) return true;
+              }
+              return false;
+            }""", crop)
+            if not moved:
+                return [("expertise.html", "file", f"MOTION: field {i} stayed still")]
+            if i == 1:
+                # The grid extends outside the canvas but shares its camera.
+                start = floor.evaluate("el => getComputedStyle(el).backgroundImage")
+                if start == "none":
+                    return [("expertise.html", "file", "MOTION: missing Expertise grid")]
+                model.press("ArrowRight")
+                page.wait_for_function(f"start => {grid} !== start", arg=start)
+                model.press("r")
+                page.wait_for_function(f"start => {grid} === start", arg=start)
+        except Exception as exc:
+            return [("expertise.html", "file", f"MOTION: field {i} failed: {exc}")]
+    return []
 
 
 def local_animations(browser):
@@ -503,11 +564,11 @@ def local_animations(browser):
                 page.keyboard.press("Escape")
                 page.locator(".cf-exit-modal__close").click()
                 page.wait_for_selector(".cf-exit-modal__curve canvas", state="detached")
+        return local_expertise(page)
     except Exception as exc:
         return [("index.html", "file", f"MOTION: local preview failed: {exc}")]
     finally:
         page.close()
-    return []
 
 
 def main():

@@ -203,7 +203,8 @@
         if (doc.foldedRuns[i].indexOf(ts[t]) !== -1) distinct++;
       }
       if (!best || distinct > best.distinct) best = {
-        text: doc.runs[i], spans: spans, distinct: distinct
+        text: doc.runs[i], spans: spans, distinct: distinct,
+        target: doc.targets && doc.targets[i]
       };
       if (best.distinct === ts.length) break;
     }
@@ -322,7 +323,12 @@
 
     var run = pick(doc, ts);
     var link = el('a', 'cf-result__link');
-    link.href = run ? fragment(BASE + doc.url, run) : BASE + doc.url;
+    var url = doc.url, path = doc.path;
+    if (run && run.target) {
+      url = url.split('#')[0] + '#' + run.target;
+      path = path.split('#')[0] + '#' + run.target;
+    }
+    link.href = run ? fragment(BASE + url, run) : BASE + url;
     link.appendChild(marked(doc.title, ts));
     var title = el('h3', 'cf-result__title');
     title.appendChild(link);
@@ -341,7 +347,7 @@
       li.appendChild(p);
     }
 
-    li.appendChild(el('p', 'cf-result__path', doc.path));
+    li.appendChild(el('p', 'cf-result__path', path));
     return li;
   }
 

@@ -88,6 +88,13 @@ REGISTER = {
         "the box moves under it: the stage's height changes when the "
         "statement folds, which is the pass Gecko keeps",
     ),
+    ".cf-exit-modal__backdrop": (
+        "5cqh (3cqh on short screens) — the chart's bottom inset",
+        True,
+        "the backdrop shares a grid cell with the dialog card and can grow "
+        "taller than the viewport. Both axes read its final height through "
+        "the backdrop's own size container",
+    ),
     ".cf-annot-set": (
         "clamp(0.875rem, 3.2cqi, 1.75rem) — a leader length, read off the "
         "drawing's width",
@@ -273,6 +280,12 @@ def main():
                 "%s is registered here as a writer of container-query units "
                 "and no longer writes one. The register is the argument; "
                 "retire the entry with the declaration." % sel)
+
+    for selector, (_, needs_size, _) in REGISTER.items():
+        if needs_size and selector != ".sp-annots":
+            sizes = declarations(selector, sheets).get("container-type", [])
+            if not any(value == "size" for _, value in sizes):
+                findings.append(f"{selector} must declare `container-type: size` for its descendants")
 
     # ---- 1 and 2. the two boxes of the sensor-note layer ----
     markup = PAGE.read_text(encoding="utf-8")

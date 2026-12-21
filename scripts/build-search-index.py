@@ -139,6 +139,8 @@ NOINDEX = re.compile(r'<meta\s+name="robots"\s+content="[^"]*noindex', re.I)
 # "Telemetrie", above the article that is actually about it. A tag is a link to
 # a topic page, and the topic page is already a record.
 SKIP_TAGS = {"script", "style", "svg", "template", "noscript"}
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+             "link", "meta", "source", "track", "wbr"}
 SKIP_CLASSES = ("visually-hidden", "cf-article__toc", "cf-breadcrumb",
                 "cf-article__tail")
 
@@ -190,6 +192,7 @@ class Extractor(HTMLParser):
         self.title = ""
         self.date = ""
         self.labelledby = []      # <section aria-labelledby> stack
+        self.targets = []         # (depth, id) of expandable answers and tabs
         self.capture = None       # "title" | "heading" | "date" | None
         self.buffer = []
         self.current = {"heading": "", "anchor": "", "runs": []}
@@ -206,12 +209,16 @@ class Extractor(HTMLParser):
         self.current = {"heading": "", "anchor": "", "runs": []}
 
     # -- parser -----------------------------------------------------------
+    def handle_startendtag(self, tag, attrs):
+        if tag not in VOID_TAGS:
+            super().handle_startendtag(tag, attrs)
+
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "main":
             self.depth = 1
             return
-        if not self.depth:
+        if not self.depth or tag in VOID_TAGS:
             return
         self.depth += 1
 
@@ -224,6 +231,14 @@ class Extractor(HTMLParser):
 
         if tag == "section":
             self.labelledby.append(a.get("aria-labelledby", ""))
+
+        # A section can contain several hidden answers or panels. The
+        # excerpt chosen at query time tells us which one needs revealing.
+        if tag == "details" or a.get("role") == "tabpanel":
+            if a.get("id"):
+                self.targets.append((self.depth, a["id"]))
+        elif a.get("role") == "tab" and a.get("aria-controls"):
+            self.targets.append((self.depth, a["aria-controls"]))
 
         if tag == "h1" and "cf-page-header__title" in classes:
             self.capture, self.buffer = "title", []
@@ -269,6 +284,8 @@ class Extractor(HTMLParser):
                     self.current["runs"].append(text)
                 self.capture, self.buffer = None, []
 
+        if self.targets and self.targets[-1][0] == self.depth:
+            self.targets.pop()
         self.depth -= 1
 
     def handle_data(self, data):
@@ -281,6 +298,8 @@ class Extractor(HTMLParser):
         # A run is worth keeping if it holds a word. `·`, `—` and a bare numeral
         # are drawing; build-i18n.py draws the same line for the same reason.
         if len(run) > 2 and re.search(r"[^\W\d_]{2,}", run, re.U):
+            if self.targets:
+                self.current.setdefault("targets", {})[len(self.current["runs"])] = self.targets[-1][1]
             self.current["runs"].append(run)
 
 
@@ -324,6 +343,8 @@ def page_records(name, source):
             "date": ex.date,
             "runs": sec["runs"],
         })
+        if "targets" in sec:
+            records[-1]["targets"] = sec["targets"]
     # A page whose <main> opens straight into a heading has no lead record, and
     # then nothing in the index carries the page's own address. Give it one.
     if records and records[0]["url"] != name:

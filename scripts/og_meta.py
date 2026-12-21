@@ -58,10 +58,10 @@ WIDTH, HEIGHT = 1200, 630
 # different arrangement in it. It describes what the picture IS — a reader who
 # cannot see it is owed that, and is not owed the seed.
 ALT = {
-    "de": ("Control-F: das Signet dieser Seite — ein isometrisches Objekt aus "
-           "neun Feldern, eine Fläche im Lime-Verlauf."),
-    "en": ("Control-F: this page's signet — an isometric object of nine plots, "
-           "one face carrying the lime ramp."),
+    "de": ("Control-F: das Signet dieser Seite, ein isometrisches Objekt aus "
+           "neun Feldern mit einer Fläche im Lime-Verlauf."),
+    "en": ("Control-F: this page’s emblem, an isometric object made up of nine "
+           "tiles with a lime gradient on one face."),
 }
 
 LOCALE = {"de": ("de_DE", "en_GB"), "en": ("en_GB", "de_DE")}
