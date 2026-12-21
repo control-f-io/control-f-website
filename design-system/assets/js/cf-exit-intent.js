@@ -17,11 +17,10 @@
 
   var STRINGS = {
     de: {
-      eyebrow: 'BEREIT FÜR DEN NÄCHSTEN SCHRITT?',
-      title: 'Starten Sie Ihr Projekt jetzt.',
-      subtitle: 'Weniger ungeplante Stillstände und Performance in Ihren Anlagen.',
-      btn: 'KONTAKT AUFNEHMEN',
-      btnHref: '/kontakt',
+      eyebrow: 'BEVOR SIE GEHEN',
+      title: 'Was kostet Sie ein ungeplanter Stillstand?',
+      subtitle: 'Nach vier Wochen kennen Sie die Zahl und wissen, ob sich ein Projekt rechnet. Wenn nicht, sagen wir es Ihnen.',
+      btn: 'STILLSTANDSKOSTEN ERMITTELN',
       costs: 'IHRE STILLSTANDSKOSTEN',
       before: 'VOR CONTROL-F',
       after: 'MIT CONTROL-F',
@@ -29,11 +28,10 @@
       closeAria: 'Schließen'
     },
     en: {
-      eyebrow: 'READY FOR THE NEXT STEP?',
-      title: 'Launch your project today.',
-      subtitle: 'Fewer unplanned downtimes and more performance from your assets.',
-      btn: 'GET IN TOUCH',
-      btnHref: '/en/kontakt',
+      eyebrow: 'BEFORE YOU GO',
+      title: 'How much does unplanned downtime cost you?',
+      subtitle: 'In four weeks, you’ll know the cost and whether a project will pay off. If it won’t, we’ll tell you.',
+      btn: 'CALCULATE DOWNTIME COSTS',
       costs: 'YOUR DOWNTIME COSTS',
       before: 'BEFORE CONTROL-F',
       after: 'WITH CONTROL-F',
@@ -103,7 +101,7 @@
       '  <p class="cf-exit-modal__eyebrow">' + t.eyebrow + '</p>',
       '  <h2 class="cf-exit-modal__title" id="cf-exit-modal-title">' + t.title + '</h2>',
       '  <p class="cf-exit-modal__subtitle" id="cf-exit-modal-desc">' + t.subtitle + '</p>',
-      '  <a class="cf-exit-modal__btn" href="' + t.btnHref + '" data-cf-exit-cta>',
+      '  <a class="cf-exit-modal__btn" href="https://cal.meetergo.com/simon-deussen/30-min-meeting-mit-simon" data-cf-exit-cta>',
       '    <span>' + t.btn + '</span>',
       '    <svg class="cf-exit-modal__arrow" width="18" height="15" viewBox="0 0 600 480" fill="currentColor" aria-hidden="true">',
       '      <g transform="translate(600,0) scale(-1,1)">',
